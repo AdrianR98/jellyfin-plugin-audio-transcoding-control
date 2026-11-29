@@ -13,6 +13,21 @@ namespace Jellyfin.Plugin.AudioTranscodingControl.Tests;
 
 public sealed class MultiRuleTests
 {
+    [Fact]
+    public void ExperimentalTimestampsDefaultOffAndPersistWithoutChangingPolicy()
+    {
+        var original = JsonSerializer.Deserialize<PluginConfiguration>("{\"SchemaVersion\":2}")!;
+        Assert.False(ConfigurationMigration.Normalize(original).ExperimentalProgressiveMkvTimestampPreservation);
+        original.ExperimentalProgressiveMkvTimestampPreservation = true;
+        var restored = ConfigurationMigration.Normalize(original); var destination = new PluginConfiguration();
+        ConfigurationMigration.CopyInto(restored, destination);
+        Assert.True(destination.ExperimentalProgressiveMkvTimestampPreservation); Assert.False(destination.IsEnabled);
+        var serializer = new XmlSerializer(typeof(PluginConfiguration)); using var xml = new StringWriter(); serializer.Serialize(xml, destination);
+        using var reader = new StringReader(xml.ToString());
+        Assert.True(((PluginConfiguration)serializer.Deserialize(reader)!).ExperimentalProgressiveMkvTimestampPreservation);
+        Assert.Empty(destination.Rules); Assert.Equal(2, destination.SchemaVersion);
+    }
+
     private static readonly Guid User = new("ef6ce028-64e1-427b-b897-5bf5908992dd");
     private static ClaimsPrincipal Principal(string device = "test-device-b", Guid? user = null) => new(new ClaimsIdentity([
         new(InternalClaimTypes.DeviceId, device), new(InternalClaimTypes.UserId, (user ?? User).ToString())], "synthetic"));

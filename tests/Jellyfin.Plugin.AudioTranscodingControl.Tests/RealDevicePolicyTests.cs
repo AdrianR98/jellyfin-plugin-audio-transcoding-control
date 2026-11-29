@@ -20,6 +20,43 @@ namespace Jellyfin.Plugin.AudioTranscodingControl.Tests;
 
 public sealed class RealDevicePolicyTests
 {
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ExperimentalTimestampsOnlyNarrowValidatedFiniteAudioTranscoding(bool enabled)
+    {
+        var fixture = new HostFixture("eac3", 6);
+        fixture.Source.RunTimeTicks = 3000000000;
+        fixture.User.SetPermission(PermissionKind.EnableVideoPlaybackTranscoding, false);
+        fixture.User.SetPermission(PermissionKind.EnablePlaybackRemuxing, false);
+        using var server = PlaybackInfoIntegrationTests.CreateServer(fixture, c => c.ExperimentalProgressiveMkvTimestampPreservation = enabled);
+        var info = await PlaybackInfoIntegrationTests.Playback(server, fixture, PlaybackInfoIntegrationTests.Request(fixture));
+        using var scope = server.Services.CreateScope();
+        var rights = JsonSerializer.Serialize(fixture.User.Permissions);
+        Dictionary<string, object?> Arguments() => new() { ["itemId"] = fixture.Video.Id, ["container"] = "mkv",
+            ["mediaSourceId"] = fixture.Source.Id, ["playSessionId"] = info.PlaySessionId, ["audioStreamIndex"] = 1,
+            ["audioCodec"] = "aac", ["audioBitRate"] = 768000, ["audioChannels"] = 6, ["videoCodec"] = "hevc",
+            ["allowVideoStreamCopy"] = true, ["startTimeTicks"] = 1080330000L, ["copyTimestamps"] = false };
+        var args = Arguments(); await Run(scope.ServiceProvider, fixture, args);
+        Assert.Equal(enabled, args["copyTimestamps"]); Assert.Equal("ac3", args["audioCodec"]);
+        Assert.Equal(640000, args["audioBitRate"]); Assert.Equal(1080330000L, args["startTimeTicks"]);
+        Assert.Equal("hevc", args["videoCodec"]); Assert.Equal(rights, JsonSerializer.Serialize(fixture.User.Permissions));
+        args = Arguments(); args["copyTimestamps"] = true; await Run(scope.ServiceProvider, fixture, args);
+        Assert.Equal(true, args["copyTimestamps"]); // Disabled option never overrides a native client choice.
+        fixture.Source.RunTimeTicks = null; args = Arguments(); await Run(scope.ServiceProvider, fixture, args);
+        Assert.Equal(false, args["copyTimestamps"]); fixture.Source.RunTimeTicks = 3000000000;
+        args = Arguments(); args["playSessionId"] = Guid.NewGuid().ToString("N"); await Run(scope.ServiceProvider, fixture, args);
+        Assert.Equal(false, args["copyTimestamps"]); Assert.Equal("aac", args["audioCodec"]);
+        args = Arguments(); args["container"] = "mp4"; await Run(scope.ServiceProvider, fixture, args); Assert.Equal(false, args["copyTimestamps"]);
+        fixture.User.SetPermission(PermissionKind.EnableAudioPlaybackTranscoding, false);
+        args = Arguments(); await Run(scope.ServiceProvider, fixture, args); Assert.Equal(false, args["copyTimestamps"]);
+        fixture.User.SetPermission(PermissionKind.EnableAudioPlaybackTranscoding, true);
+        fixture.User.SetPermission(PermissionKind.EnablePlaybackRemuxing, true); fixture.Source.MediaStreams[1].Codec = "ac3";
+        fixture.Source.MediaStreams[1].BitRate = 448000;
+        args = Arguments(); args["allowAudioStreamCopy"] = true; await Run(scope.ServiceProvider, fixture, args);
+        Assert.Equal(false, args["copyTimestamps"]); Assert.Equal(true, args["allowAudioStreamCopy"]);
+    }
+
     [Fact]
     public async Task TimelineObserverLeavesNativePositionAndControllerExecutionUnchanged()
     {

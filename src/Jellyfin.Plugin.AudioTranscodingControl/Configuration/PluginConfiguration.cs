@@ -12,6 +12,9 @@ public sealed class PluginConfiguration : BasePluginConfiguration
     /// <summary>Gets or sets whether policy processing is enabled.</summary>
     public bool IsEnabled { get; set; }
 
+    /// <summary>Gets or sets the opt-in local experiment for native timestamps on validated audio-transcoding progressive MKV requests.</summary>
+    public bool ExperimentalProgressiveMkvTimestampPreservation { get; set; }
+
     /// <summary>Gets or sets whether sanitized decision diagnostics are enabled.</summary>
     public bool EnableDebugLogging { get; set; }
 

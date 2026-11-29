@@ -53,6 +53,7 @@ internal static class ConfigurationMigration
     {
         destination.SchemaVersion = source.SchemaVersion;
         destination.IsEnabled = source.IsEnabled;
+        destination.ExperimentalProgressiveMkvTimestampPreservation = source.ExperimentalProgressiveMkvTimestampPreservation;
         destination.Rules = source.Rules;
         destination.Diagnostics = source.Diagnostics;
         destination.UiLanguage = source.UiLanguage;

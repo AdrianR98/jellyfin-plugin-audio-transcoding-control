@@ -176,6 +176,16 @@ public sealed class ProgressiveAudioActionFilter : IAsyncActionFilter
         var compatible = audio.Codec == "ac3" && audio.Channels <= channels && audio.BitRate is > 0 && audio.BitRate <= bitrate;
         var keepCopy = compatible && rule.PreserveCompatibleAudio && user.HasPermission(PermissionKind.EnablePlaybackRemuxing)
             && Arg<bool>("allowAudioStreamCopy") != false && Arg<bool>("enableAutoStreamCopy") != false;
+        // All native identity, source, rule and permission checks have already passed. The native
+        // helper emits the paired copyts/start_at_zero flags only for a known finite runtime.
+        // Never change a client's native timestamp setting when this independent option is off.
+        var originalCopyTimestamps = Arg<bool>("copyTimestamps") ?? false;
+        var preserveTimestamps = config.ExperimentalProgressiveMkvTimestampPreservation && !keepCopy && source.RunTimeTicks is > 0;
+        if (preserveTimestamps) context.ActionArguments["copyTimestamps"] = true;
+        log.Write(LogLevel.Debug, 3222,
+            "Experimental progressive MKV timestamp preservation; enabled={Enabled}; eligibleAudioTranscode={AudioTranscode}; runtimeKnown={RuntimeKnown}; originalCopyTimestamps={Original}; effectiveCopyTimestamps={Effective}; requestedNativePreservation={Requested}; negotiationRef={NegotiationRef}; nativeCacheKeyUnchanged=true; freshPlaybackSessionRequiredAfterToggle=true; audioPolicyAndStartTicksUnchanged=true; clientTimelineNotVerified=true",
+            config.ExperimentalProgressiveMkvTimestampPreservation, !keepCopy, source.RunTimeTicks is > 0, originalCopyTimestamps,
+            Arg<bool>("copyTimestamps") ?? false, preserveTimestamps, PlaybackPolicySessions.SessionReference(Text("playSessionId")));
         if (config.Diagnostics.PlaybackResponseAnalysis)
         {
             try
