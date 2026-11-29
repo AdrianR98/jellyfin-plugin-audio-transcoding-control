@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.6-experimental.1 — local timestamp preservation test, not published
+
+- Add a default-off native CopyTimestamps compatibility checkbox, separate from audio-policy configuration, for validated finite progressive MKV video copy with audio re-encoding.
+- Retain all native identity/permission checks and audio limits. No FFmpeg command patching, report offsets or alternate job/cache handling.
+- Six off/on native comparisons preserve original timestamp domains, video packet hashes and AC3 5.1/640000; native text-burn asetpts suppression and cache reuse requirements documented.
+- Release build and 56 tests passed. Fire TV timeline, resume, receiver and Dolby Vision results remain pending. No public catalog/release update.
+
 ## 0.2.5 — M2.5, expandable cards and rule management pre-release
 
 - Mount a single inline editor inside the expanded full-width rule card; start collapsed, retain unsaved edits and preserve native dashboard integration.

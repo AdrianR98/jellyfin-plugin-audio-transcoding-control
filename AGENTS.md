@@ -1,6 +1,6 @@
 # Project context
 
-- Active M2.6 investigation: read docs/m2.6.md. Released version remains 0.2.5.0. Local changes are observation only; no publication or production changes. Native progressive timeline/Android offset and text-burn/copy issues are distinct. Do not add offsets to reports or change timestamp strategies without an end-to-end proof.
+- Active M2.6 experiment: read docs/m2.6.md. Public release remains 0.2.5.0; local build 0.2.6-experimental.1 / assembly 0.2.6.0 adds a default-off native CopyTimestamps option only after all validated finite progressive-MKV audio-transcode checks. User authorized this local candidate and minimal checkbox, not publication, main merge or production changes. No report offsets or full-fix claim; Fire TV validation remains pending.
 
 - Jellyfin Audio Transcoding Control, namespace `Jellyfin.Plugin.AudioTranscodingControl`, GPL-3.0-only. Keep template attribution and THIRD-PARTY-NOTICES.md.
 - Current milestone M2.5 / version 0.2.5.0. Read docs/m2.5.md and docs/m2.4.md and README.md for current source resolution, streaming context and checkbox/validation diagnostics. Historical evidence remains milestone-specific. Pinned sources: docs/source-lock.json.
