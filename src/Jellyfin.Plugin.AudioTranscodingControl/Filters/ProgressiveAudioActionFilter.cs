@@ -32,6 +32,7 @@ public sealed class ProgressiveAudioActionFilter : IAsyncActionFilter
     private readonly PlaybackPolicySessions _sessions;
     private readonly ILogger<ProgressiveAudioActionFilter> _logger;
     private readonly IDeviceManager _devices;
+    private readonly PlaybackTimelineDiagnostics _timeline;
 
     /// <summary>Initializes the native request filter.</summary>
     /// <param name="options">Current configuration.</param>
@@ -42,9 +43,10 @@ public sealed class ProgressiveAudioActionFilter : IAsyncActionFilter
     /// <param name="sessions">Bounded validated PlaybackInfo contexts.</param>
     /// <param name="logger">Native logger.</param>
     /// <param name="devices">Native credential registry.</param>
+    /// <param name="timeline">Bounded observation state, never an authorization source.</param>
     public ProgressiveAudioActionFilter(IOptionsSnapshot<PluginConfiguration> options, IUserManager users, ILibraryManager library,
-        IMediaSourceManager sources, IMediaEncoder encoder, PlaybackPolicySessions sessions, ILogger<ProgressiveAudioActionFilter> logger, IDeviceManager devices)
-    { _options = options; _users = users; _library = library; _sources = sources; _encoder = encoder; _sessions = sessions; _logger = logger; _devices = devices; }
+        IMediaSourceManager sources, IMediaEncoder encoder, PlaybackPolicySessions sessions, ILogger<ProgressiveAudioActionFilter> logger, IDeviceManager devices, PlaybackTimelineDiagnostics timeline)
+    { _options = options; _users = users; _library = library; _sources = sources; _encoder = encoder; _sessions = sessions; _logger = logger; _devices = devices; _timeline = timeline; }
 
     /// <inheritdoc />
     public async Task OnActionExecutionAsync(ActionExecutingContext context, ActionExecutionDelegate next)
@@ -174,6 +176,31 @@ public sealed class ProgressiveAudioActionFilter : IAsyncActionFilter
         var compatible = audio.Codec == "ac3" && audio.Channels <= channels && audio.BitRate is > 0 && audio.BitRate <= bitrate;
         var keepCopy = compatible && rule.PreserveCompatibleAudio && user.HasPermission(PermissionKind.EnablePlaybackRemuxing)
             && Arg<bool>("allowAudioStreamCopy") != false && Arg<bool>("enableAutoStreamCopy") != false;
+        if (config.Diagnostics.PlaybackResponseAnalysis)
+        {
+            try
+            {
+                var observed = _timeline.Stream(proof, Arg<long>("startTimeTicks"), source.RunTimeTicks);
+                log.Write(LogLevel.Debug, 3220,
+                    "Progressive timeline request; negotiationRef={NegotiationRef}; requestedAbsoluteStartTicks={RequestedStartTicks}; effectiveControllerStartTicks={EffectiveStartTicks}; originalRuntimeTicks={RuntimeTicks}; streamRequests={StreamRequests}; copyTimestamps={CopyTimestamps}; subtitleIndex={SubtitleIndex}; subtitleEncodeRequested={SubtitleEncode}; rangePresent={RangePresent}; startAndVideoArgumentsUnchanged=true; nativeCommandAndPlayerPositionNotObserved=true",
+                    PlaybackPolicySessions.SessionReference(Text("playSessionId")), Arg<long>("startTimeTicks"), Arg<long>("startTimeTicks"), source.RunTimeTicks,
+                    observed.StreamRequests, Arg<bool>("copyTimestamps") ?? false, Arg<int>("subtitleStreamIndex"),
+                    Arg<SubtitleDeliveryMethod>("subtitleMethod") == SubtitleDeliveryMethod.Encode, context.HttpContext.Request.Headers.ContainsKey("Range"));
+                var response = context.HttpContext.Response;
+                response.OnCompleted(() =>
+                {
+                    try
+                    {
+                        log.Write(LogLevel.Debug, 3221, "Progressive response completed; negotiationRef={NegotiationRef}; status={Status}; rangeAccepted={RangeAccepted}; requestAborted={RequestAborted}; nativeTransferAndCleanupUnchanged=true",
+                            PlaybackPolicySessions.SessionReference(Text("playSessionId")), response.StatusCode, response.StatusCode == StatusCodes.Status206PartialContent,
+                            context.HttpContext.RequestAborted.IsCancellationRequested);
+                    }
+                    catch (Exception) { /* Observation must not fail a completed native transfer. */ }
+                    return Task.CompletedTask;
+                });
+            }
+            catch (Exception error) { log.Failure(3229, "timeline-observation-failed-policy-unchanged", error); }
+        }
         log.Write(LogLevel.Debug, 3200, "Negotiated MKV audio policy; sourceCodec={SourceCodec}; sourceChannels={SourceChannels}; requestedCodec={Requested}; target=ac3; channels={Channels}; bitrate={Bitrate}; preserveCopy={PreserveCopy}; remuxPermission={Remux}; nativeVideoTranscodePermission=false; videoArgumentsUnchanged=true; ruleId={RuleId}",
             PluginDiagnostics.Codec(audio.Codec), audio.Channels, PluginDiagnostics.Codec(Text("audioCodec")), channels, bitrate, keepCopy,
             user.HasPermission(PermissionKind.EnablePlaybackRemuxing), rule.Id);

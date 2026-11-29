@@ -21,6 +21,58 @@ namespace Jellyfin.Plugin.AudioTranscodingControl.Tests;
 public sealed class RealDevicePolicyTests
 {
     [Fact]
+    public async Task TimelineObserverLeavesNativePositionAndControllerExecutionUnchanged()
+    {
+        var fixture = new HostFixture();
+        using var server = PlaybackInfoIntegrationTests.CreateServer(fixture);
+        var info = await PlaybackInfoIntegrationTests.Playback(server, fixture, PlaybackInfoIntegrationTests.Request(fixture));
+        using var scope = server.Services.CreateScope();
+        var services = scope.ServiceProvider;
+        var credential = PlaybackCredential.Resolve(fixture.Principal(), services.GetRequiredService<MediaBrowser.Controller.Devices.IDeviceManager>(), out _)!;
+        var proof = services.GetRequiredService<PlaybackPolicySessions>().Find(fixture.User.Id, credential.Key, info.PlaySessionId)!;
+        services.GetRequiredService<Jellyfin.Plugin.AudioTranscodingControl.Diagnostics.PlaybackTimelineDiagnostics>().Stream(proof, 28260330000, 34441250000);
+        var report = new MediaBrowser.Model.Session.PlaybackProgressInfo { ItemId = fixture.Video.Id, MediaSourceId = fixture.Source.Id,
+            PlaySessionId = info.PlaySessionId, PositionTicks = 3802370000 };
+        var descriptor = new ControllerActionDescriptor { ControllerTypeInfo = typeof(PlaystateController).GetTypeInfo(),
+            MethodInfo = typeof(PlaystateController).GetMethod(nameof(PlaystateController.ReportPlaybackProgress))! };
+        var http = new DefaultHttpContext { User = fixture.Principal() }; http.Request.Method = "POST";
+        var action = new ActionContext(http, new RouteData(), descriptor);
+        var context = new ActionExecutingContext(action, [], new Dictionary<string, object?> { ["playbackProgressInfo"] = report }, new object());
+        var before = JsonSerializer.Serialize(report); var calls = 0;
+        var filter = services.GetRequiredService<PlaybackTimelineActionFilter>();
+        await filter.OnActionExecutionAsync(context, () =>
+        { calls++; return Task.FromResult(new ActionExecutedContext(action, [], new object()) { Result = new NoContentResult() }); });
+        Assert.Equal(1, calls); Assert.Equal(before, JsonSerializer.Serialize(report));
+        report.PositionTicks = null;
+        await filter.OnActionExecutionAsync(context, () =>
+        { calls++; return Task.FromResult(new ActionExecutedContext(action, [], new object()) { Result = new NoContentResult() }); });
+        Assert.Equal(2, calls); Assert.Null(report.PositionTicks);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => filter.OnActionExecutionAsync(context, () => throw new InvalidOperationException("synthetic-native-error")));
+    }
+
+    [Fact]
+    public void TimelineObservationsAreBoundedToProofAndThrottleWithoutAddingOffsets()
+    {
+        var timeline = new Jellyfin.Plugin.AudioTranscodingControl.Diagnostics.PlaybackTimelineDiagnostics();
+        var proof = new PreparedPolicy(Guid.NewGuid(), "synthetic-device", Guid.NewGuid(), "synthetic-source", 1, "synthetic-policy");
+        var now = DateTimeOffset.UtcNow;
+        Assert.Null(timeline.Report(proof, false, now));
+        var first = timeline.Stream(proof, 28260330000, 34441250000);
+        Assert.Equal(28260330000, first.AbsoluteStreamStartTicks);
+        Assert.Equal(34441250000, first.OriginalRuntimeTicks);
+        Assert.Equal(first, timeline.Report(proof, false, now));
+        Assert.Null(timeline.Report(proof, false, now.AddSeconds(29)));
+        Assert.Null(timeline.Report(proof with { }, false, now.AddSeconds(31)));
+        Assert.Equal(first, timeline.Report(proof, false, now.AddSeconds(30)));
+        Assert.Equal(first, timeline.Report(proof, true, now.AddSeconds(31)));
+        Assert.Null(timeline.Report(proof, true, now.AddSeconds(32)));
+        var second = timeline.Stream(proof, 1080330000, 34441250000);
+        Assert.Equal(1080330000, second.AbsoluteStreamStartTicks); // Replace the observed offset; never accumulate.
+        Assert.Equal(2, second.StreamRequests);
+        Assert.Equal(second, timeline.Report(proof, true, now.AddSeconds(33)));
+    }
+
+    [Fact]
     public async Task NativeHttpMkvOfferUsesAc3WithoutChangingOriginalProfile()
     {
         var fixture = new HostFixture();

@@ -79,6 +79,7 @@ public sealed class PlaybackInfoActionFilter : IAsyncActionFilter
         TranscodingRule? selected = null;
         var applied = false;
         var started = Stopwatch.GetTimestamp();
+        var requestedStartTicks = context.ActionArguments.TryGetValue("playbackInfoDto", out var incoming) && incoming is PlaybackInfoDto input ? input.StartTimeTicks : null;
         try
         {
             config = ConfigurationMigration.Normalize(_options.Value);
@@ -114,6 +115,10 @@ public sealed class PlaybackInfoActionFilter : IAsyncActionFilter
         catch (OperationCanceledException) when (context.HttpContext.RequestAborted.IsCancellationRequested) { throw; }
         catch (Exception error) { diagnostics.Failure(2900, "unexpected-preparation-error", error); }
         var preparationMs = Stopwatch.GetElapsedTime(started).TotalMilliseconds;
+        if (selected?.EnableDiagnostics == true && config.Diagnostics.PlaybackResponseAnalysis)
+            diagnostics.Write(LogLevel.Debug, 2001, "PlaybackInfo timeline request; requestedAbsoluteStartTicks={RequestedTicks}; effectiveDtoStartTicks={EffectiveTicks}; startArgumentUnchanged={Unchanged}; positionNotAdjusted=true",
+                requestedStartTicks, context.ActionArguments.TryGetValue("playbackInfoDto", out var effective) && effective is PlaybackInfoDto effectiveDto ? effectiveDto.StartTimeTicks : null,
+                context.ActionArguments.TryGetValue("playbackInfoDto", out var final) && final is PlaybackInfoDto finalDto && requestedStartTicks == finalDto.StartTimeTicks);
 
         // Controller errors retain native behavior. Never retry, change the result or set ExceptionHandled.
         ActionExecutedContext result;
@@ -274,6 +279,12 @@ public sealed class PlaybackInfoActionFilter : IAsyncActionFilter
             var reasons = Enum.TryParse<TranscodeReason>(Get("TranscodeReasons"), out var r) ? r.ToString() : "unavailable";
             diagnostics.Write(LogLevel.Debug, 2501, "Native source offer; directPlay={DirectPlay}; directStream={DirectStream}; transcoding={Transcoding}; audioOffer={Audio}; videoOffer={Video}; channelLimit={Channels}; bitrate={Bitrate}; reasons={Reasons}; response-unchanged=true",
                 source.SupportsDirectPlay, source.SupportsDirectStream, source.SupportsTranscoding, audio, video, Number("TranscodingMaxAudioChannels"), Number("AudioBitrate"), reasons);
+            diagnostics.Write(LogLevel.Debug, 2505, "Native timeline offer; negotiationRef={NegotiationRef}; originalRuntimeTicks={RuntimeTicks}; offeredStartTicks={StartTicks}; offeredCopyTimestamps={CopyTimestamps}; container={Container}; protocol={Protocol}; responseDurationAndUrlUnchanged=true",
+                PlaybackPolicySessions.SessionReference(response.PlaySessionId), source.RunTimeTicks,
+                long.TryParse(Get("StartTimeTicks"), out var ticks) ? ticks : (long?)null,
+                bool.TryParse(Get("CopyTimestamps"), out var copy) ? copy : (bool?)null,
+                source.TranscodingContainer is "mkv" or "matroska" or "ts" or "mp4" ? source.TranscodingContainer : "other",
+                source.TranscodingSubProtocol.ToString());
             foreach (var track in source.MediaStreams.Where(s => s.Type is MediaStreamType.Audio or MediaStreamType.Video).Take(16))
                 diagnostics.Write(LogLevel.Trace, 2504, "Native source metadata; type={Type}; index={Index}; codec={Codec}; channels={Channels}; bitrate={Bitrate}; metadata-not-encoded-output=true",
                     track.Type.ToString(), track.Index, PluginDiagnostics.Codec(track.Codec), track.Channels, track.BitRate);
