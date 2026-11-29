@@ -1,5 +1,7 @@
 # Project context
 
+- Active M2.6 investigation: read docs/m2.6.md. Released version remains 0.2.5.0. Local changes are observation only; no publication or production changes. Native progressive timeline/Android offset and text-burn/copy issues are distinct. Do not add offsets to reports or change timestamp strategies without an end-to-end proof.
+
 - Jellyfin Audio Transcoding Control, namespace `Jellyfin.Plugin.AudioTranscodingControl`, GPL-3.0-only. Keep template attribution and THIRD-PARTY-NOTICES.md.
 - Current milestone M2.5 / version 0.2.5.0. Read docs/m2.5.md and docs/m2.4.md and README.md for current source resolution, streaming context and checkbox/validation diagnostics. Historical evidence remains milestone-specific. Pinned sources: docs/source-lock.json.
 - Jellyfin 10.11.11 / net9.0, SDK 9.0.201. Real Jellyfin.Api reference from verified ignored .local/server; no host/test DLLs in release output. Native API assembly version differs from server version; exact source/host checks are intentional.
