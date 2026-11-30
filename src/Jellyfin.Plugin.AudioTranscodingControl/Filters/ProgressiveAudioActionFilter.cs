@@ -93,10 +93,11 @@ public sealed class ProgressiveAudioActionFilter : IAsyncActionFilter
         var deviceClaims = context.HttpContext.User.FindAll(InternalClaimTypes.DeviceId).ToArray();
         var userClaims = context.HttpContext.User.FindAll(InternalClaimTypes.UserId).ToArray();
         var identityValid = RuleEvaluator.Identity(context.HttpContext.User, out var device, out var userId);
-        log.Write(LogLevel.Debug, 3205, "Progressive identity fields; authenticatedIdentityValid={IdentityValid}; deviceClaimCount={DeviceClaimCount}; userClaimCount={UserClaimCount}; authenticatedDeviceOrigin=native-authentication-claim-header-or-token-record; authenticatedDeviceRef={AuthenticatedDeviceRef}; queryDeviceOrigin=ASP.NET-decoded-query; queryDeviceCount={QueryDeviceCount}; queryDeviceRef={QueryDeviceRef}; boundDeviceOrigin=native-VideosController-FromQuery; boundDevicePresent={BoundDevicePresent}; boundDeviceRef={BoundDeviceRef}; authorizationHeaderPresent={AuthorizationHeaderPresent}; legacyAuthorizationHeaderPresent={LegacyAuthorizationHeaderPresent}; negotiationRef={NegotiationRef}",
-            identityValid, deviceClaims.Length, userClaims.Length, PluginDiagnostics.Reference(deviceClaims.Length == 1 ? deviceClaims[0].Value : null), queryDevices.Count, PluginDiagnostics.Reference(queryDevices.Count == 1 ? queryDevices[0] : null),
-            !string.IsNullOrEmpty(requestedDevice), PluginDiagnostics.Reference(requestedDevice), context.HttpContext.Request.Headers.ContainsKey("Authorization"),
-            context.HttpContext.Request.Headers.ContainsKey("X-Emby-Authorization"), PlaybackPolicySessions.SessionReference(Text("playSessionId")));
+        if (log.Enabled(LogLevel.Debug))
+            log.Write(LogLevel.Debug, 3205, "Progressive identity fields; authenticatedIdentityValid={IdentityValid}; deviceClaimCount={DeviceClaimCount}; userClaimCount={UserClaimCount}; authenticatedDeviceOrigin=native-authentication-claim-header-or-token-record; authenticatedDeviceRef={AuthenticatedDeviceRef}; queryDeviceOrigin=ASP.NET-decoded-query; queryDeviceCount={QueryDeviceCount}; queryDeviceRef={QueryDeviceRef}; boundDeviceOrigin=native-VideosController-FromQuery; boundDevicePresent={BoundDevicePresent}; boundDeviceRef={BoundDeviceRef}; authorizationHeaderPresent={AuthorizationHeaderPresent}; legacyAuthorizationHeaderPresent={LegacyAuthorizationHeaderPresent}; negotiationRef={NegotiationRef}",
+                identityValid, deviceClaims.Length, userClaims.Length, PluginDiagnostics.Reference(deviceClaims.Length == 1 ? deviceClaims[0].Value : null), queryDevices.Count, PluginDiagnostics.Reference(queryDevices.Count == 1 ? queryDevices[0] : null),
+                !string.IsNullOrEmpty(requestedDevice), PluginDiagnostics.Reference(requestedDevice), context.HttpContext.Request.Headers.ContainsKey("Authorization"),
+                context.HttpContext.Request.Headers.ContainsKey("X-Emby-Authorization"), PlaybackPolicySessions.SessionReference(Text("playSessionId")));
         if (!identityValid)
         {
             Skip(context.HttpContext.User.Identity?.IsAuthenticated != true ? "progressive-request-unauthenticated"
@@ -107,20 +108,22 @@ public sealed class ProgressiveAudioActionFilter : IAsyncActionFilter
             return;
         }
         var credential = PlaybackCredential.Resolve(context.HttpContext.User, _devices, out var credentialReason);
-        log.Write(LogLevel.Debug, 3208, "Progressive credential verification; verified={Verified}; reason={Reason}; credentialRef={CredentialRef}; credentialDeviceRef={CredentialDeviceRef}; nativeClaimEqualsCredentialDevice={DeviceMatch}; negotiationRef={NegotiationRef}",
-            credential is not null, credentialReason, PluginDiagnostics.Reference(credential?.Key), PluginDiagnostics.Reference(credential?.Device), credential?.Device == device, PlaybackPolicySessions.SessionReference(Text("playSessionId")));
+        if (log.Enabled(LogLevel.Debug))
+            log.Write(LogLevel.Debug, 3208, "Progressive credential verification; verified={Verified}; reason={Reason}; credentialRef={CredentialRef}; credentialDeviceRef={CredentialDeviceRef}; nativeClaimEqualsCredentialDevice={DeviceMatch}; negotiationRef={NegotiationRef}",
+                credential is not null, credentialReason, PluginDiagnostics.Reference(credential?.Key), PluginDiagnostics.Reference(credential?.Device), credential?.Device == device, PlaybackPolicySessions.SessionReference(Text("playSessionId")));
         if (credential is null) { Skip(credentialReason); return; }
         var proof = _sessions.Find(userId, credential.Key, Text("playSessionId"));
         var associated = proof is not null && !proof.Ambiguous && proof.CredentialDevice == credential.Device && (device == proof.Device || device == credential.Device);
         var rule = associated ? RuleEvaluator.SelectVerified(userId, proof!.Device, config) : null;
-        log.Write(LogLevel.Debug, 3206, "Progressive context comparisons; negotiationRef={NegotiationRef}; lookupOrigin=authenticated-user-verified-credential-and-native-play-session; contextFound={Found}; authenticatedUserEqualsContext={UserMatch}; authenticatedDeviceEqualsContext={DeviceMatch}; itemEqualsContext={ItemMatch}; currentRuleEqualsContext={RuleMatch}; offeredDeviceState={OfferedDeviceState}; offeredDeviceRef={OfferedDeviceRef}; boundEqualsAuthenticated={ClaimMatch}; boundEqualsNativeOffer={OfferMatch}; queryEqualsBound={QueryMatch}",
-            PlaybackPolicySessions.SessionReference(Text("playSessionId")), proof is not null,
-            proof is null ? "not-evaluated" : (proof.User == userId).ToString(), proof is null ? "not-evaluated" : string.Equals(proof.Device, device, StringComparison.Ordinal).ToString(),
-            proof is null ? "not-evaluated" : (proof.Item == Arg<Guid>("itemId")).ToString(), proof is null || rule is null ? "not-evaluated" : (proof.Fingerprint == PlaybackPolicySessions.Fingerprint(rule)).ToString(),
-            proof?.OfferedDeviceState ?? "unavailable", PluginDiagnostics.Reference(proof?.OfferedDevice),
-            requestedDevice is null ? "not-evaluated" : string.Equals(requestedDevice, device, StringComparison.Ordinal).ToString(),
-            requestedDevice is null || proof?.OfferedDevice is null ? "not-evaluated" : string.Equals(requestedDevice, proof.OfferedDevice, StringComparison.Ordinal).ToString(),
-            queryDevices.Count != 1 ? "not-evaluated" : string.Equals(queryDevices[0], requestedDevice, StringComparison.Ordinal).ToString());
+        if (log.Enabled(LogLevel.Debug))
+            log.Write(LogLevel.Debug, 3206, "Progressive context comparisons; negotiationRef={NegotiationRef}; lookupOrigin=authenticated-user-verified-credential-and-native-play-session; contextFound={Found}; authenticatedUserEqualsContext={UserMatch}; authenticatedDeviceEqualsContext={DeviceMatch}; itemEqualsContext={ItemMatch}; currentRuleEqualsContext={RuleMatch}; offeredDeviceState={OfferedDeviceState}; offeredDeviceRef={OfferedDeviceRef}; boundEqualsAuthenticated={ClaimMatch}; boundEqualsNativeOffer={OfferMatch}; queryEqualsBound={QueryMatch}",
+                PlaybackPolicySessions.SessionReference(Text("playSessionId")), proof is not null,
+                proof is null ? "not-evaluated" : (proof.User == userId).ToString(), proof is null ? "not-evaluated" : string.Equals(proof.Device, device, StringComparison.Ordinal).ToString(),
+                proof is null ? "not-evaluated" : (proof.Item == Arg<Guid>("itemId")).ToString(), proof is null || rule is null ? "not-evaluated" : (proof.Fingerprint == PlaybackPolicySessions.Fingerprint(rule)).ToString(),
+                proof?.OfferedDeviceState ?? "unavailable", PluginDiagnostics.Reference(proof?.OfferedDevice),
+                requestedDevice is null ? "not-evaluated" : string.Equals(requestedDevice, device, StringComparison.Ordinal).ToString(),
+                requestedDevice is null || proof?.OfferedDevice is null ? "not-evaluated" : string.Equals(requestedDevice, proof.OfferedDevice, StringComparison.Ordinal).ToString(),
+                queryDevices.Count != 1 ? "not-evaluated" : string.Equals(queryDevices[0], requestedDevice, StringComparison.Ordinal).ToString());
         if (string.IsNullOrEmpty(Text("playSessionId"))) { Skip("progressive-play-session-missing"); return; }
         if (!Guid.TryParse(Text("playSessionId"), out var sessionId) || sessionId == Guid.Empty) { Skip("progressive-play-session-invalid"); return; }
         if (proof is null) { Skip("progressive-playbackinfo-context-not-found"); return; }
@@ -128,8 +131,9 @@ public sealed class ProgressiveAudioActionFilter : IAsyncActionFilter
         if (!associated) { Skip("progressive-native-device-not-associated-with-credential-context"); return; }
         if (rule is null) { Skip("progressive-no-current-matching-rule"); return; }
         if (proof.Item != Arg<Guid>("itemId")) { Skip("progressive-context-item-mismatch"); return; }
-        log.Write(LogLevel.Debug, 3209, "Verified playback association; nativeDeviceEqualsNegotiated={SameDevice}; credentialDeviceVerified=true; currentRuleId={RuleId}; ruleChanged={RuleChanged}; negotiationRef={NegotiationRef}",
-            device == proof.Device, rule.Id, proof.Fingerprint != PlaybackPolicySessions.Fingerprint(rule), PlaybackPolicySessions.SessionReference(Text("playSessionId")));
+        if (log.Enabled(LogLevel.Debug))
+            log.Write(LogLevel.Debug, 3209, "Verified playback association; nativeDeviceEqualsNegotiated={SameDevice}; credentialDeviceVerified=true; currentRuleId={RuleId}; ruleChanged={RuleChanged}; negotiationRef={NegotiationRef}",
+                device == proof.Device, rule.Id, proof.Fingerprint != PlaybackPolicySessions.Fingerprint(rule), PlaybackPolicySessions.SessionReference(Text("playSessionId")));
         if (queryDevices.Count > 1) { Skip("progressive-query-device-ambiguous"); return; }
         if (queryDevices.Count == 1 && (string.IsNullOrWhiteSpace(queryDevices[0]) || queryDevices[0]!.Length > 512 || queryDevices[0]!.Any(char.IsControl)))
         { Skip("progressive-query-device-invalid"); return; }
@@ -141,13 +145,15 @@ public sealed class ProgressiveAudioActionFilter : IAsyncActionFilter
         if (requestedDevice is not null && !string.Equals(requestedDevice, proof.Device, StringComparison.Ordinal)
             && !(proof.OfferedDeviceState == "single" && string.Equals(requestedDevice, proof.OfferedDevice, StringComparison.Ordinal)))
         { Skip("progressive-device-neither-authenticated-nor-issued"); return; }
-        log.Write(LogLevel.Debug, 3207, "Progressive device check accepted; negotiationRef={NegotiationRef}; reason={DeviceCheck}; authenticated-context-required=true; deviceArgumentsUnchanged=true",
-            PlaybackPolicySessions.SessionReference(Text("playSessionId")), requestedDevice is null ? "optional-routing-device-absent" : string.Equals(requestedDevice, proof.Device, StringComparison.Ordinal) ? "exact-negotiated-device" : "exact-native-issued-transport-device");
+        if (log.Enabled(LogLevel.Debug))
+            log.Write(LogLevel.Debug, 3207, "Progressive device check accepted; negotiationRef={NegotiationRef}; reason={DeviceCheck}; authenticated-context-required=true; deviceArgumentsUnchanged=true",
+                PlaybackPolicySessions.SessionReference(Text("playSessionId")), requestedDevice is null ? "optional-routing-device-absent" : string.Equals(requestedDevice, proof.Device, StringComparison.Ordinal) ? "exact-negotiated-device" : "exact-native-issued-transport-device");
         var user = _users.GetUserById(userId);
-        log.Write(LogLevel.Debug, 3204, "Progressive permissions and request; playback={Playback}; audioTranscode={Audio}; videoTranscode={Video}; remux={Remux}; sourceIdPresent={Source}; audioIndexPresent={AudioIndex}; allowAudioCopy={AudioCopy}; allowVideoCopy={VideoCopy}",
-            user?.HasPermission(PermissionKind.EnableMediaPlayback) ?? false, user?.HasPermission(PermissionKind.EnableAudioPlaybackTranscoding) ?? false,
-            user?.HasPermission(PermissionKind.EnableVideoPlaybackTranscoding) ?? false, user?.HasPermission(PermissionKind.EnablePlaybackRemuxing) ?? false,
-            !string.IsNullOrEmpty(Text("mediaSourceId")), Arg<int>("audioStreamIndex").HasValue, Arg<bool>("allowAudioStreamCopy") ?? true, Arg<bool>("allowVideoStreamCopy") ?? true);
+        if (log.Enabled(LogLevel.Debug))
+            log.Write(LogLevel.Debug, 3204, "Progressive permissions and request; playback={Playback}; audioTranscode={Audio}; videoTranscode={Video}; remux={Remux}; sourceIdPresent={Source}; audioIndexPresent={AudioIndex}; allowAudioCopy={AudioCopy}; allowVideoCopy={VideoCopy}",
+                user?.HasPermission(PermissionKind.EnableMediaPlayback) ?? false, user?.HasPermission(PermissionKind.EnableAudioPlaybackTranscoding) ?? false,
+                user?.HasPermission(PermissionKind.EnableVideoPlaybackTranscoding) ?? false, user?.HasPermission(PermissionKind.EnablePlaybackRemuxing) ?? false,
+                !string.IsNullOrEmpty(Text("mediaSourceId")), Arg<int>("audioStreamIndex").HasValue, Arg<bool>("allowAudioStreamCopy") ?? true, Arg<bool>("allowVideoStreamCopy") ?? true);
         if (user is null || !user.HasPermission(PermissionKind.EnableMediaPlayback) || !user.HasPermission(PermissionKind.EnableAudioPlaybackTranscoding))
         { Skip("progressive-audio-permission-denied"); return; }
         // In this fallback native EncodingHelper forces video copy. Do not make video capability guesses or expand permission.
@@ -159,7 +165,7 @@ public sealed class ProgressiveAudioActionFilter : IAsyncActionFilter
         if (source is null) { Skip(sourceReason); return; }
         if (string.IsNullOrEmpty(Text("container")) && source.Container is not ("mkv" or "matroska")) { Skip("progressive-inferred-container-not-mkv"); return; }
         if (!string.Equals(source.Id, proof.Source, StringComparison.OrdinalIgnoreCase)) { Skip("progressive-negotiated-source-mismatch"); return; }
-        var audio = SourceSelection.Audio(source, Arg<int>("audioStreamIndex"), out var audioReason);
+        var audio = SourceSelection.Audio(source, Arg<int>("audioStreamIndex"), out var audioReason, allowUnrestrictedMetadata: true);
         if (audio is null) { Skip(audioReason); return; }
         rule=RuleEvaluator.SelectVerified(userId,proof.Device,config,audio:audio);
         if(rule is null){Skip("progressive-input-filters-no-matching-rule");return;}
@@ -169,8 +175,9 @@ public sealed class ProgressiveAudioActionFilter : IAsyncActionFilter
         if(nativeOffer?.ProgressiveAllowed!=true){Skip("progressive-target-requires-fresh-validated-client-offer");return;}
         if(!capability.Paths.Contains("mkv")){Skip("progressive-target-container-unsupported");return;}
         if(!CodecRegistry.EncoderAvailable(capability,_encoder)){Skip("progressive-target-encoder-unavailable");return;}
-        log.Write(LogLevel.Debug, 3210, "Progressive selected track revalidated; initialIndex={InitialIndex}; currentIndex={CurrentIndex}; changed={Changed}; sourceBound=true; codec={Codec}; channels={Channels}; negotiationRef={NegotiationRef}",
-            proof.AudioIndex, audio.Index, proof.AudioIndex != audio.Index, PluginDiagnostics.Codec(audio.Codec), audio.Channels, PlaybackPolicySessions.SessionReference(Text("playSessionId")));
+        if (log.Enabled(LogLevel.Debug))
+            log.Write(LogLevel.Debug, 3210, "Progressive selected track revalidated; initialIndex={InitialIndex}; currentIndex={CurrentIndex}; changed={Changed}; sourceBound=true; codec={Codec}; channels={Channels}; negotiationRef={NegotiationRef}",
+                proof.AudioIndex, audio.Index, proof.AudioIndex != audio.Index, PluginDiagnostics.Codec(audio.Codec), audio.Channels, PlaybackPolicySessions.SessionReference(Text("playSessionId")));
         if (rule.LegacyPreserveMonoStereo && audio.Channels <= 2) { Skip("progressive-stereo-preserved"); return; }
         var requestedCodecs = Text("audioCodec")?.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
         if (requestedCodecs is not null && requestedCodecs.Any(c => c!="copy"&&!CodecRegistry.InputKeys.Contains(CodecRegistry.NormalizeSource(c))))
@@ -194,28 +201,31 @@ public sealed class ProgressiveAudioActionFilter : IAsyncActionFilter
         // Never change a client's native timestamp setting when this independent option is off.
         var originalCopyTimestamps = Arg<bool>("copyTimestamps") ?? false;
         var preserveTimestamps = Compatibility.ProgressiveTimestampCompatibility.Apply(context,config.ExperimentalProgressiveMkvTimestampPreservation,keepCopy,source.RunTimeTicks);
-        log.Write(LogLevel.Debug, 3222,
-            "Experimental progressive MKV timestamp preservation; enabled={Enabled}; eligibleAudioTranscode={AudioTranscode}; runtimeKnown={RuntimeKnown}; originalCopyTimestamps={Original}; effectiveCopyTimestamps={Effective}; requestedNativePreservation={Requested}; negotiationRef={NegotiationRef}; nativeCacheKeyUnchanged=true; freshPlaybackSessionRequiredAfterToggle=true; audioPolicyAndStartTicksUnchanged=true; clientTimelineNotVerified=true",
-            config.ExperimentalProgressiveMkvTimestampPreservation, !keepCopy, source.RunTimeTicks is > 0, originalCopyTimestamps,
-            Arg<bool>("copyTimestamps") ?? false, preserveTimestamps, PlaybackPolicySessions.SessionReference(Text("playSessionId")));
+        if (log.Enabled(LogLevel.Debug))
+            log.Write(LogLevel.Debug, 3222,
+                "Experimental progressive MKV timestamp preservation; enabled={Enabled}; eligibleAudioTranscode={AudioTranscode}; runtimeKnown={RuntimeKnown}; originalCopyTimestamps={Original}; effectiveCopyTimestamps={Effective}; requestedNativePreservation={Requested}; negotiationRef={NegotiationRef}; nativeCacheKeyUnchanged=true; freshPlaybackSessionRequiredAfterToggle=true; audioPolicyAndStartTicksUnchanged=true; clientTimelineNotVerified=true",
+                config.ExperimentalProgressiveMkvTimestampPreservation, !keepCopy, source.RunTimeTicks is > 0, originalCopyTimestamps,
+                Arg<bool>("copyTimestamps") ?? false, preserveTimestamps, PlaybackPolicySessions.SessionReference(Text("playSessionId")));
         if (config.Diagnostics.PlaybackResponseAnalysis)
         {
             try
             {
                 var observed = _timeline.Stream(proof, Arg<long>("startTimeTicks"), source.RunTimeTicks);
-                log.Write(LogLevel.Debug, 3220,
-                    "Progressive timeline request; negotiationRef={NegotiationRef}; requestedAbsoluteStartTicks={RequestedStartTicks}; effectiveControllerStartTicks={EffectiveStartTicks}; originalRuntimeTicks={RuntimeTicks}; streamRequests={StreamRequests}; copyTimestamps={CopyTimestamps}; subtitleIndex={SubtitleIndex}; subtitleEncodeRequested={SubtitleEncode}; rangePresent={RangePresent}; startAndVideoArgumentsUnchanged=true; nativeCommandAndPlayerPositionNotObserved=true",
-                    PlaybackPolicySessions.SessionReference(Text("playSessionId")), Arg<long>("startTimeTicks"), Arg<long>("startTimeTicks"), source.RunTimeTicks,
-                    observed.StreamRequests, Arg<bool>("copyTimestamps") ?? false, Arg<int>("subtitleStreamIndex"),
-                    Arg<SubtitleDeliveryMethod>("subtitleMethod") == SubtitleDeliveryMethod.Encode, context.HttpContext.Request.Headers.ContainsKey("Range"));
+                if (log.Enabled(LogLevel.Debug))
+                    log.Write(LogLevel.Debug, 3220,
+                        "Progressive timeline request; negotiationRef={NegotiationRef}; requestedAbsoluteStartTicks={RequestedStartTicks}; effectiveControllerStartTicks={EffectiveStartTicks}; originalRuntimeTicks={RuntimeTicks}; streamRequests={StreamRequests}; copyTimestamps={CopyTimestamps}; subtitleIndex={SubtitleIndex}; subtitleEncodeRequested={SubtitleEncode}; rangePresent={RangePresent}; startAndVideoArgumentsUnchanged=true; nativeCommandAndPlayerPositionNotObserved=true",
+                        PlaybackPolicySessions.SessionReference(Text("playSessionId")), Arg<long>("startTimeTicks"), Arg<long>("startTimeTicks"), source.RunTimeTicks,
+                        observed.StreamRequests, Arg<bool>("copyTimestamps") ?? false, Arg<int>("subtitleStreamIndex"),
+                        Arg<SubtitleDeliveryMethod>("subtitleMethod") == SubtitleDeliveryMethod.Encode, context.HttpContext.Request.Headers.ContainsKey("Range"));
                 var response = context.HttpContext.Response;
                 response.OnCompleted(() =>
                 {
                     try
                     {
-                        log.Write(LogLevel.Debug, 3221, "Progressive response completed; negotiationRef={NegotiationRef}; status={Status}; rangeAccepted={RangeAccepted}; requestAborted={RequestAborted}; nativeTransferAndCleanupUnchanged=true",
-                            PlaybackPolicySessions.SessionReference(Text("playSessionId")), response.StatusCode, response.StatusCode == StatusCodes.Status206PartialContent,
-                            context.HttpContext.RequestAborted.IsCancellationRequested);
+                        if (log.Enabled(LogLevel.Debug))
+                            log.Write(LogLevel.Debug, 3221, "Progressive response completed; negotiationRef={NegotiationRef}; status={Status}; rangeAccepted={RangeAccepted}; requestAborted={RequestAborted}; nativeTransferAndCleanupUnchanged=true",
+                                PlaybackPolicySessions.SessionReference(Text("playSessionId")), response.StatusCode, response.StatusCode == StatusCodes.Status206PartialContent,
+                                context.HttpContext.RequestAborted.IsCancellationRequested);
                     }
                     catch (Exception) { /* Observation must not fail a completed native transfer. */ }
                     return Task.CompletedTask;
@@ -223,9 +233,10 @@ public sealed class ProgressiveAudioActionFilter : IAsyncActionFilter
             }
             catch (Exception error) { log.Failure(3229, "timeline-observation-failed-policy-unchanged", error); }
         }
-        log.Write(LogLevel.Debug, 3200, "Negotiated MKV audio policy; sourceCodec={SourceCodec}; sourceChannels={SourceChannels}; requestedCodec={Requested}; target={Target}; channels={Channels}; bitrate={Bitrate}; preserveCopy={PreserveCopy}; remuxPermission={Remux}; nativeVideoTranscodePermission=false; videoArgumentsUnchanged=true; ruleId={RuleId}",
-            PluginDiagnostics.Codec(audio.Codec), audio.Channels, PluginDiagnostics.Codec(Text("audioCodec")), rule.TargetCodec,channels, bitrate, keepCopy,
-            user.HasPermission(PermissionKind.EnablePlaybackRemuxing), rule.Id);
+        if (log.Enabled(LogLevel.Debug))
+            log.Write(LogLevel.Debug, 3200, "Negotiated MKV audio policy; sourceCodec={SourceCodec}; sourceChannels={SourceChannels}; requestedCodec={Requested}; target={Target}; channels={Channels}; bitrate={Bitrate}; preserveCopy={PreserveCopy}; remuxPermission={Remux}; nativeVideoTranscodePermission=false; videoArgumentsUnchanged=true; ruleId={RuleId}",
+                PluginDiagnostics.Codec(audio.Codec), audio.Channels, PluginDiagnostics.Codec(Text("audioCodec")), rule.TargetCodec,channels, bitrate, keepCopy,
+                user.HasPermission(PermissionKind.EnablePlaybackRemuxing), rule.Id);
         // All checks precede the request-local writes. Native authorization/encoder/muxer remain responsible for execution.
         context.ActionArguments["audioCodec"] = rule.TargetCodec;
         if(capability.QualityMode=="bitrate")context.ActionArguments["audioBitRate"] = bitrate;

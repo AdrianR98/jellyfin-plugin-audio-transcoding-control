@@ -26,7 +26,7 @@ internal static class SourceSelection
         return reason == "source-resolved" ? source : null;
     }
 
-    internal static MediaStream? Audio(MediaSourceInfo source, int? requested, out string reason)
+    internal static MediaStream? Audio(MediaSourceInfo source, int? requested, out string reason, bool allowUnrestrictedMetadata = false)
     {
         var index = requested ?? source.DefaultAudioStreamIndex;
         var candidates = source.MediaStreams.Where(s => s.Type == MediaStreamType.Audio && (!index.HasValue || s.Index == index)).ToArray();
@@ -34,8 +34,8 @@ internal static class SourceSelection
         if (candidates.Length != 1) return null;
         var audio = candidates[0];
         if (audio.IsExternal) reason = "audio-track-external";
-        else if (audio.Channels is not (>= 1 and <= 8)) reason = "audio-channel-layout-unsupported";
-        else if (!CodecRegistry.InputKeys.Contains(CodecRegistry.NormalizeSource(audio.Codec))) reason = "audio-codec-unsupported";
+        else if (!allowUnrestrictedMetadata && audio.Channels is not (>= 1 and <= 8)) reason = "audio-channel-layout-unsupported";
+        else if (!allowUnrestrictedMetadata && !CodecRegistry.InputKeys.Contains(CodecRegistry.NormalizeSource(audio.Codec))) reason = "audio-codec-unsupported";
         return reason == "audio-resolved" ? audio : null;
     }
 

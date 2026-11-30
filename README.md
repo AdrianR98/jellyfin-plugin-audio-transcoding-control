@@ -20,7 +20,7 @@ Rules match device AND user AND input criteria. Within each selection, entries u
 
 Manually choose **AC3, E-AC3, AAC, Opus, MP3, FLAC, ALAC, PCM 16/24-bit, Vorbis, MP2**, or **Original audio / native passthrough**. One server registry controls options and validation. See [codec, channel, bitrate and transport limits](docs/codec-capabilities.md). DTS/TrueHD encoding is unavailable through the admitted native paths. Original audio leaves Jellyfin behavior unchanged; it does not force bitstream delivery or bypass client/permission restrictions.
 
-Input codec/channel filters offer explicit All and multiple selections. Profiles such as DTS-HD MA or JOC use native stream metadata, never filenames. A generic codec selection includes its profiles; missing profile metadata cannot be invented. Unknown codecs/channels safely bypass.
+Input codec/channel filters offer explicit All and multiple selections. Profiles such as DTS-HD MA or JOC use native stream metadata, never filenames. A generic codec selection includes its profiles; missing profile metadata cannot be invented. Unknown codecs/channels safely bypass encoding policies. Original/native with explicit All input scopes can retain native behavior for unknown codecs and channel counts beyond eight; explicit input selections remain restrictive.
 
 Compatible target audio is always preferred unchanged when native direct-play/copy permissions allow it. Encoding cannot recreate Atmos, DTS:X or other object metadata. Lossless describes the encoder: downmixing, resampling, input quantization and native layout conversion are separate operations. No sample-rate/bit-depth override is offered beyond explicit PCM targets. ALAC is restricted to mono/stereo because the native 7.1 path changed layout in testing.
 
@@ -38,7 +38,7 @@ Cards start collapsed, expand in place and retain edits on close/switch. Actions
 
 Schema 2 → **schema 3** retains master, rule IDs/order/enabled state, exact scopes, AC3 limits, language and timestamp option. Old compatible-audio forced re-encoding is retired. Former mono/stereo preservation becomes internal **LegacyPreserveMonoStereo**, a first-match blocker that never falls through. Such migrated rules show a short explanation. Recreate a rule with general input filters if a different mono/stereo policy is intended.
 
-Any old enabled detailed category or Debug/Trace level maps to global Debug on; ordinary Information without detailed categories maps off. Old per-rule gates are replaced by the global switch. Migration is idempotent and never writes a downgraded view over a future schema.
+Any old enabled detailed category or Debug/Trace level maps to global Debug on; ordinary Information without detailed categories maps off. Old per-rule gates are replaced by the global switch. Migration is idempotent. Updates also reject overwriting a stored future schema, even when the incoming request uses an older supported schema.
 
 Disable a rule/master and Save to stop applying it to new requests. Uninstall through Dashboard → Plugins and restart yourself. Before rolling back from 0.3 to 0.2.6, stop Jellyfin and restore **only this plugin's pre-upgrade XML backup** (`plugins/configurations/Jellyfin.Plugin.AudioTranscodingControl.xml`) with the old version. Schema 3 is not understood by 0.2.6. Do not edit unrelated plugins or global server configuration.
 

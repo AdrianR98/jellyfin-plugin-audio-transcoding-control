@@ -44,7 +44,7 @@ internal static class CodecRegistry
             return codec=="eac3"?"eac3-joc":codec=="truehd"?"truehd-atmos":codec;
         return codec;
     }
-    internal static bool InputMatches(TranscodingRule rule, MediaStream audio) => audio.Channels is >=1 and <=8&&InputKeys.Contains(NormalizeSource(audio.Codec))&&
+    internal static bool InputMatches(TranscodingRule rule, MediaStream audio) => (rule.TargetCodec=="original" || audio.Channels is >=1 and <=8&&InputKeys.Contains(NormalizeSource(audio.Codec)))&&
         (rule.AllInputCodecs || rule.InputCodecs.Contains(NormalizeSource(audio.Codec)) || rule.InputCodecs.Contains(SourceProfile(audio))) &&
         (rule.AllInputChannels || audio.Channels.HasValue && rule.InputChannels.Contains(audio.Channels.Value));
     internal static string? Validate(TranscodingRule r)
@@ -79,8 +79,12 @@ internal static class CodecRegistry
                 (codec.Id=="ac3"&&SupportsPath(codec,p)||p.Protocol==MediaStreamProtocol.http&&p.Container is "mkv" or "matroska")).ToArray();
             if(paths.Length==0)continue;
             var guards=original.CodecProfiles.Where(p=>p.Type==CodecType.VideoAudio&&(string.IsNullOrEmpty(p.Codec)||Contains(p.Codec,codec.Id))).ToArray();
-            int Limit(ProfileConditionValue field,int fallback)=>guards.SelectMany(g=>g.Conditions).Where(c=>c.Property==field&&c.Condition is ProfileConditionType.Equals or ProfileConditionType.LessThanEqual).Select(c=>int.TryParse(c.Value,out var n)&&n>0?n:fallback).Append(fallback).Min();
-            var channels=paths.Select(p=>int.TryParse(p.MaxAudioChannels,out var n)&&n>0?n:8).Append(8).Min();
+            // Absence is optional; an explicit invalid cap is never converted into permission.
+            var limits=guards.SelectMany(g=>g.Conditions).Where(c=>c.Property is ProfileConditionValue.AudioChannels or ProfileConditionValue.AudioBitrate).ToArray();
+            static bool Positive(string? value,out int n)=>int.TryParse(value,NumberStyles.None,CultureInfo.InvariantCulture,out n)&&n>0;
+            if(paths.Any(p=>p.MaxAudioChannels is not null&&!Positive(p.MaxAudioChannels,out _))||limits.Any(c=>!Positive(c.Value,out _)))continue;
+            int Limit(ProfileConditionValue field,int fallback)=>limits.Where(c=>c.Property==field).Select(c=>int.Parse(c.Value,CultureInfo.InvariantCulture)).Append(fallback).Min();
+            var channels=paths.Select(p=>p.MaxAudioChannels is null?8:int.Parse(p.MaxAudioChannels,CultureInfo.InvariantCulture)).Append(8).Min();
             var safe=paths.All(p=>p.Conditions.Length==0)&&guards.All(p=>string.IsNullOrEmpty(p.Container)&&string.IsNullOrEmpty(p.SubContainer)&&p.ApplyConditions.Length==0&&p.Conditions.All(c=>c.Property is ProfileConditionValue.AudioChannels or ProfileConditionValue.AudioBitrate&&c.Condition is ProfileConditionType.Equals or ProfileConditionType.LessThanEqual));
             result.Add(new(codec.Id,Math.Min(channels,Limit(ProfileConditionValue.AudioChannels,8)),Limit(ProfileConditionValue.AudioBitrate,int.MaxValue),safe));
         }

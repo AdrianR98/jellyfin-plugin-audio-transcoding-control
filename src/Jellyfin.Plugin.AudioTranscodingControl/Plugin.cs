@@ -89,7 +89,13 @@ public sealed class Plugin : BasePlugin<PluginConfiguration>, IHasWebPages
             diagnostics.Write(LogLevel.Warning, 1090, "Configuration rejected; codes={Codes}", string.Join(',', errors));
             throw new ArgumentException("Configuration invalid: " + string.Join(", ", errors), nameof(configuration));
         }
-        lock (_configurationGate) base.UpdateConfiguration(normalized);
+        lock (_configurationGate)
+        {
+            // Check the stored configuration under the same gate as the write, not just the request.
+            if (Configuration.SchemaVersion > ConfigurationMigration.CurrentSchema)
+                throw new ArgumentException("Stored configuration uses a future schema; update rejected.", nameof(configuration));
+            base.UpdateConfiguration(normalized);
+        }
         new PluginDiagnostics(_logger, normalized.Diagnostics, "configuration").Write(LogLevel.Information, 1002,
             "Configuration saved; schema={Schema}; enabled={Enabled}; rules={Rules}; enabledRules={EnabledRules}; diagnostics={DiagnosticLevelSetting}; effective-next-request=true",
             normalized.SchemaVersion, normalized.IsEnabled, normalized.Rules.Length, normalized.Rules.Count(r => r.IsEnabled), normalized.Diagnostics.Level);

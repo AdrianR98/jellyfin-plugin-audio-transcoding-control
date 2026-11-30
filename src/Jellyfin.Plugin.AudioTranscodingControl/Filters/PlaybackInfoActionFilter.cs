@@ -85,30 +85,37 @@ public sealed class PlaybackInfoActionFilter : IAsyncActionFilter
             config = ConfigurationMigration.Normalize(_options.Value);
             diagnostics = new(_logger, config.Diagnostics, correlation);
             var principal = context.HttpContext.User;
-            diagnostics.Write(LogLevel.Debug, 2000,
-                "PlaybackInfo received; client={Client}; version={ClientVersion}; deviceRef={DeviceRef}; userRef={UserRef}; masterEnabled={MasterEnabled}; schema={Schema}",
-                PluginDiagnostics.Client(principal.FindFirst(InternalClaimTypes.Client)?.Value),
-                PluginDiagnostics.Version(principal.FindFirst(InternalClaimTypes.Version)?.Value),
-                PluginDiagnostics.Reference(principal.FindFirst(InternalClaimTypes.DeviceId)?.Value),
-                PluginDiagnostics.Reference(principal.FindFirst(InternalClaimTypes.UserId)?.Value), config.IsEnabled, config.SchemaVersion);
+            if (diagnostics.Enabled(LogLevel.Debug))
+                diagnostics.Write(LogLevel.Debug, 2000,
+                    "PlaybackInfo received; client={Client}; version={ClientVersion}; deviceRef={DeviceRef}; userRef={UserRef}; masterEnabled={MasterEnabled}; schema={Schema}",
+                    PluginDiagnostics.Client(principal.FindFirst(InternalClaimTypes.Client)?.Value),
+                    PluginDiagnostics.Version(principal.FindFirst(InternalClaimTypes.Version)?.Value),
+                    PluginDiagnostics.Reference(principal.FindFirst(InternalClaimTypes.DeviceId)?.Value),
+                    PluginDiagnostics.Reference(principal.FindFirst(InternalClaimTypes.UserId)?.Value), config.IsEnabled, config.SchemaVersion);
             var matchingStart = Stopwatch.GetTimestamp();
             selected = RuleEvaluator.Select(principal, config, decision =>
             {
                 if (config.Diagnostics.DetailedRuleMatching)
-                    diagnostics.Write(LogLevel.Trace, 2100,
-                        "Rule evaluated; position={Position}; ruleId={RuleId}; ruleName={RuleName}; enabled={Enabled}; deviceMatch={DeviceMatch}; userMatch={UserMatch}; reason={Reason}",
-                        decision.Position, decision.Rule.Id, PluginDiagnostics.SafeLabel(decision.Rule.Name), decision.Rule.IsEnabled,
-                        decision.DeviceMatch, decision.UserMatch, decision.Reason);
+                    if (diagnostics.Enabled(LogLevel.Trace))
+                        diagnostics.Write(LogLevel.Trace, 2100,
+                            "Rule evaluated; position={Position}; ruleId={RuleId}; ruleName={RuleName}; enabled={Enabled}; deviceMatch={DeviceMatch}; userMatch={UserMatch}; reason={Reason}",
+                            decision.Position, decision.Rule.Id, PluginDiagnostics.SafeLabel(decision.Rule.Name), decision.Rule.IsEnabled,
+                            decision.DeviceMatch, decision.UserMatch, decision.Reason);
             });
             if (config.Diagnostics.PerformanceMeasurements)
-                diagnostics.Write(LogLevel.Debug, 2991, "Rule evaluation durationMs={DurationMs}", Stopwatch.GetElapsedTime(matchingStart).TotalMilliseconds);
+                if (diagnostics.Enabled(LogLevel.Debug))
+                    diagnostics.Write(LogLevel.Debug, 2991, "Rule evaluation durationMs={DurationMs}", Stopwatch.GetElapsedTime(matchingStart).TotalMilliseconds);
             if (selected is null)
-                diagnostics.Write(LogLevel.Debug, 2102, "No rule selected; reason={Reason}; original-request-retained",
-                    !config.IsEnabled ? "master-disabled" : !RuleEvaluator.Identity(principal, out _, out _) ? "invalid-or-ambiguous-identity" : "no-valid-enabled-match");
+            {
+                if (diagnostics.Enabled(LogLevel.Debug))
+                    diagnostics.Write(LogLevel.Debug, 2102, "No rule selected; reason={Reason}; original-request-retained",
+                        !config.IsEnabled ? "master-disabled" : !RuleEvaluator.Identity(principal, out _, out _) ? "invalid-or-ambiguous-identity" : "no-valid-enabled-match");
+            }
             else
             {
-                diagnostics.Write(LogLevel.Debug, 2101, "Rule selected; ruleId={RuleId}; ruleName={RuleName}; first-match=true; no-rule-combination=true",
-                    selected.Id, PluginDiagnostics.SafeLabel(selected.Name));
+                if (diagnostics.Enabled(LogLevel.Debug))
+                    diagnostics.Write(LogLevel.Debug, 2101, "Rule selected; ruleId={RuleId}; ruleName={RuleName}; first-match=true; no-rule-combination=true",
+                        selected.Id, PluginDiagnostics.SafeLabel(selected.Name));
                 applied = await PrepareAsync(context, selected, config, diagnostics).ConfigureAwait(false);
                 if(context.HttpContext.Items.TryGetValue(typeof(TranscodingRule),out var matched)&&matched is TranscodingRule actual)selected=actual;
             }
@@ -116,10 +123,11 @@ public sealed class PlaybackInfoActionFilter : IAsyncActionFilter
         catch (OperationCanceledException) when (context.HttpContext.RequestAborted.IsCancellationRequested) { throw; }
         catch (Exception error) { diagnostics.Failure(2900, "unexpected-preparation-error", error); }
         var preparationMs = Stopwatch.GetElapsedTime(started).TotalMilliseconds;
-        if (selected?.EnableDiagnostics == true && config.Diagnostics.PlaybackResponseAnalysis)
-            diagnostics.Write(LogLevel.Debug, 2001, "PlaybackInfo timeline request; requestedAbsoluteStartTicks={RequestedTicks}; effectiveDtoStartTicks={EffectiveTicks}; startArgumentUnchanged={Unchanged}; positionNotAdjusted=true",
-                requestedStartTicks, context.ActionArguments.TryGetValue("playbackInfoDto", out var effective) && effective is PlaybackInfoDto effectiveDto ? effectiveDto.StartTimeTicks : null,
-                context.ActionArguments.TryGetValue("playbackInfoDto", out var final) && final is PlaybackInfoDto finalDto && requestedStartTicks == finalDto.StartTimeTicks);
+        if (selected?.EnableDiagnostics == true && config.Diagnostics.PlaybackResponseAnalysis && diagnostics.Enabled(LogLevel.Debug))
+            if (diagnostics.Enabled(LogLevel.Debug))
+                diagnostics.Write(LogLevel.Debug, 2001, "PlaybackInfo timeline request; requestedAbsoluteStartTicks={RequestedTicks}; effectiveDtoStartTicks={EffectiveTicks}; startArgumentUnchanged={Unchanged}; positionNotAdjusted=true",
+                    requestedStartTicks, context.ActionArguments.TryGetValue("playbackInfoDto", out var effective) && effective is PlaybackInfoDto effectiveDto ? effectiveDto.StartTimeTicks : null,
+                    context.ActionArguments.TryGetValue("playbackInfoDto", out var final) && final is PlaybackInfoDto finalDto && requestedStartTicks == finalDto.StartTimeTicks);
 
         // Controller errors retain native behavior. Never retry, change the result or set ExceptionHandled.
         ActionExecutedContext result;
@@ -138,20 +146,23 @@ public sealed class PlaybackInfoActionFilter : IAsyncActionFilter
             {
                 var offer = info.MediaSources.Single(source => string.Equals(source.Id, proof.Source, StringComparison.OrdinalIgnoreCase));
                 proof = proof.WithNativeOffer(offer.TranscodingUrl);
-                diagnostics.Write(LogLevel.Debug, 2404, "Playback credential binding; origin=native-authenticated-token-and-device-registry; credentialRef={CredentialRef}; credentialDeviceRef={CredentialDeviceRef}; negotiationDeviceEqualsCredentialDevice={DeviceMatch}; negotiationRef={NegotiationRef}",
-                    PluginDiagnostics.Reference(proof.CredentialKey), PluginDiagnostics.Reference(proof.CredentialDevice), proof.Device == proof.CredentialDevice, PlaybackPolicySessions.SessionReference(info.PlaySessionId));
+                if (diagnostics.Enabled(LogLevel.Debug))
+                    diagnostics.Write(LogLevel.Debug, 2404, "Playback credential binding; origin=native-authenticated-token-and-device-registry; credentialRef={CredentialRef}; credentialDeviceRef={CredentialDeviceRef}; negotiationDeviceEqualsCredentialDevice={DeviceMatch}; negotiationRef={NegotiationRef}",
+                        PluginDiagnostics.Reference(proof.CredentialKey), PluginDiagnostics.Reference(proof.CredentialDevice), proof.Device == proof.CredentialDevice, PlaybackPolicySessions.SessionReference(info.PlaySessionId));
                 var retained = _sessions.Remember(info.PlaySessionId, proof);
-                diagnostics.Write(LogLevel.Debug, 2403, "Validated PlaybackInfo context; retained={Retained}; scoped-progressive-MKV=true; negotiationRef={NegotiationRef}; authenticatedDeviceOrigin=native-authentication-claim; authenticatedDeviceRef={AuthenticatedDeviceRef}; offeredDeviceOrigin=native-PlaybackInfo-TranscodingUrl-query; offeredDeviceState={OfferedDeviceState}; offeredDeviceRef={OfferedDeviceRef}; offeredEqualsAuthenticated={OfferedEqualsAuthenticated}",
-                    retained, PlaybackPolicySessions.SessionReference(info.PlaySessionId), PluginDiagnostics.Reference(proof.Device),
-                    proof.OfferedDeviceState, PluginDiagnostics.Reference(proof.OfferedDevice), proof.OfferedDevice is null ? "not-evaluated" : string.Equals(proof.OfferedDevice, proof.Device, StringComparison.Ordinal).ToString());
+                if (diagnostics.Enabled(LogLevel.Debug))
+                    diagnostics.Write(LogLevel.Debug, 2403, "Validated PlaybackInfo context; retained={Retained}; scoped-progressive-MKV=true; negotiationRef={NegotiationRef}; authenticatedDeviceOrigin=native-authentication-claim; authenticatedDeviceRef={AuthenticatedDeviceRef}; offeredDeviceOrigin=native-PlaybackInfo-TranscodingUrl-query; offeredDeviceState={OfferedDeviceState}; offeredDeviceRef={OfferedDeviceRef}; offeredEqualsAuthenticated={OfferedEqualsAuthenticated}",
+                        retained, PlaybackPolicySessions.SessionReference(info.PlaySessionId), PluginDiagnostics.Reference(proof.Device),
+                        proof.OfferedDeviceState, PluginDiagnostics.Reference(proof.OfferedDevice), proof.OfferedDevice is null ? "not-evaluated" : string.Equals(proof.OfferedDevice, proof.Device, StringComparison.Ordinal).ToString());
             }
-            if (selected?.EnableDiagnostics == true && config.Diagnostics.PlaybackResponseAnalysis)
+            if (selected?.EnableDiagnostics == true && config.Diagnostics.PlaybackResponseAnalysis && diagnostics.Enabled(LogLevel.Debug))
                 AnalyzeResponse(result, selected, applied, diagnostics);
         }
         catch (Exception error) { diagnostics.Failure(2902, "response-analysis-failed-response-unchanged", error); }
         if (config.Diagnostics.PerformanceMeasurements)
-            diagnostics.Write(LogLevel.Debug, 2990, "Plugin durationMs={DurationMs}; nativeControllerExcluded=true; applied={Applied}",
-                preparationMs + Stopwatch.GetElapsedTime(analysisStarted).TotalMilliseconds, applied);
+            if (diagnostics.Enabled(LogLevel.Debug))
+                diagnostics.Write(LogLevel.Debug, 2990, "Plugin durationMs={DurationMs}; nativeControllerExcluded=true; applied={Applied}",
+                    preparationMs + Stopwatch.GetElapsedTime(analysisStarted).TotalMilliseconds, applied);
     }
 
     private async Task<bool> PrepareAsync(ActionExecutingContext context, TranscodingRule rule, PluginConfiguration config, PluginDiagnostics diagnostics)
@@ -159,7 +170,8 @@ public sealed class PlaybackInfoActionFilter : IAsyncActionFilter
         var options=config.Diagnostics;
         bool Skip(string reason)
         {
-            diagnostics.Write(LogLevel.Debug, 2201, "Policy skipped; reason={Reason}; ruleId={RuleId}; original-request-retained", reason, rule.Id);
+            if (diagnostics.Enabled(LogLevel.Debug))
+                diagnostics.Write(LogLevel.Debug, 2201, "Policy skipped; reason={Reason}; ruleId={RuleId}; original-request-retained", reason, rule.Id);
             return false;
         }
         if (!HostCompatible) return Skip("host-version-unsupported");
@@ -171,16 +183,18 @@ public sealed class PlaybackInfoActionFilter : IAsyncActionFilter
         var requestedUser = Argument<Guid>("userId") ?? dto.UserId;
         var maxChannels = Argument<int>("maxAudioChannels") ?? dto.MaxAudioChannels;
         var enableTranscoding = Argument<bool>("enableTranscoding") ?? dto.EnableTranscoding ?? true;
-        diagnostics.Write(LogLevel.Debug, 2202, "Requested playback limits; enableTranscoding={Transcoding}; allowVideoCopy={VideoCopy}; allowAudioCopy={AudioCopy}; maxChannels={MaxChannels}; liveStreamPresent={Live}",
-            enableTranscoding, Argument<bool>("allowVideoStreamCopy") ?? dto.AllowVideoStreamCopy ?? true,
-            Argument<bool>("allowAudioStreamCopy") ?? dto.AllowAudioStreamCopy ?? true, maxChannels, !string.IsNullOrEmpty(TextArgument("liveStreamId") ?? dto.LiveStreamId));
+        if (diagnostics.Enabled(LogLevel.Debug))
+            diagnostics.Write(LogLevel.Debug, 2202, "Requested playback limits; enableTranscoding={Transcoding}; allowVideoCopy={VideoCopy}; allowAudioCopy={AudioCopy}; maxChannels={MaxChannels}; liveStreamPresent={Live}",
+                enableTranscoding, Argument<bool>("allowVideoStreamCopy") ?? dto.AllowVideoStreamCopy ?? true,
+                Argument<bool>("allowAudioStreamCopy") ?? dto.AllowAudioStreamCopy ?? true, maxChannels, !string.IsNullOrEmpty(TextArgument("liveStreamId") ?? dto.LiveStreamId));
         if (requestedUser.HasValue && requestedUser.Value != Guid.Empty && requestedUser != userId) return Skip("request-user-mismatch");
         if (!enableTranscoding) return Skip("request-transcoding-disabled");
         if (!string.IsNullOrEmpty(TextArgument("liveStreamId") ?? dto.LiveStreamId)) return Skip("request-live-stream-unsupported");
         var user = _users.GetUserById(userId);
-        diagnostics.Write(LogLevel.Debug, 2200, "Effective native permissions; playback={Playback}; audioTranscode={AudioTranscode}; videoTranscode={VideoTranscode}; remux={Remux}",
-            user?.HasPermission(PermissionKind.EnableMediaPlayback) ?? false, user?.HasPermission(PermissionKind.EnableAudioPlaybackTranscoding) ?? false,
-            user?.HasPermission(PermissionKind.EnableVideoPlaybackTranscoding) ?? false, user?.HasPermission(PermissionKind.EnablePlaybackRemuxing) ?? false);
+        if (diagnostics.Enabled(LogLevel.Debug))
+            diagnostics.Write(LogLevel.Debug, 2200, "Effective native permissions; playback={Playback}; audioTranscode={AudioTranscode}; videoTranscode={VideoTranscode}; remux={Remux}",
+                user?.HasPermission(PermissionKind.EnableMediaPlayback) ?? false, user?.HasPermission(PermissionKind.EnableAudioPlaybackTranscoding) ?? false,
+                user?.HasPermission(PermissionKind.EnableVideoPlaybackTranscoding) ?? false, user?.HasPermission(PermissionKind.EnablePlaybackRemuxing) ?? false);
         if (user is null || user.Id != userId) return Skip("user-not-found");
         if (!user.HasPermission(PermissionKind.EnableMediaPlayback)) return Skip("media-playback-denied");
         if (!user.HasPermission(PermissionKind.EnableAudioPlaybackTranscoding)) return Skip("audio-transcoding-denied");
@@ -190,17 +204,20 @@ public sealed class PlaybackInfoActionFilter : IAsyncActionFilter
         var sourceId = querySource ?? dto.MediaSourceId;
         var sources = await _sources.GetPlaybackMediaSources(video, user, true, false, context.HttpContext.RequestAborted).ConfigureAwait(false);
         var source = SourceSelection.Resolve(sources, sourceId, out var sourceReason);
-        diagnostics.Write(LogLevel.Debug, 2210, "Source resolution; idPresent={IdPresent}; selectionOrigin={Origin}; available={Available}; unique={Unique}; reason={Reason}",
-            !string.IsNullOrEmpty(sourceId), querySource is not null ? "query" : !string.IsNullOrEmpty(dto.MediaSourceId) ? "body" : "single-source-fallback", sources.Count, source is not null, sourceReason);
+        if (diagnostics.Enabled(LogLevel.Debug))
+            diagnostics.Write(LogLevel.Debug, 2210, "Source resolution; idPresent={IdPresent}; selectionOrigin={Origin}; available={Available}; unique={Unique}; reason={Reason}",
+                !string.IsNullOrEmpty(sourceId), querySource is not null ? "query" : !string.IsNullOrEmpty(dto.MediaSourceId) ? "body" : "single-source-fallback", sources.Count, source is not null, sourceReason);
         if (source is null) return Skip(sourceReason);
-        diagnostics.Write(LogLevel.Debug, 2211, "Resolved local source; container={Container}; protocol={Protocol}; nativeVideoTranscodeFlag={NativeTranscode}; nativeDirectStreamFlag={NativeDirectStream}; audioPermissionCheckedSeparately=true",
-            SourceSelection.Container(source.Container), source.Protocol.ToString(), source.SupportsTranscoding, source.SupportsDirectStream);
+        if (diagnostics.Enabled(LogLevel.Debug))
+            diagnostics.Write(LogLevel.Debug, 2211, "Resolved local source; container={Container}; protocol={Protocol}; nativeVideoTranscodeFlag={NativeTranscode}; nativeDirectStreamFlag={NativeDirectStream}; audioPermissionCheckedSeparately=true",
+                SourceSelection.Container(source.Container), source.Protocol.ToString(), source.SupportsTranscoding, source.SupportsDirectStream);
         var queryAudio = Argument<int>("audioStreamIndex");
         var audioIndex = queryAudio ?? dto.AudioStreamIndex;
-        var audio = SourceSelection.Audio(source, audioIndex, out var audioReason);
-        diagnostics.Write(LogLevel.Debug, 2212, "Audio resolution; indexPresent={IndexPresent}; origin={Origin}; resolvedIndex={Index}; codec={Codec}; channels={Channels}; reason={Reason}",
-            audioIndex.HasValue, queryAudio.HasValue ? "query" : dto.AudioStreamIndex.HasValue ? "body" : source.DefaultAudioStreamIndex.HasValue ? "native-default" : "single-track-fallback",
-            audio?.Index, PluginDiagnostics.Codec(audio?.Codec), audio?.Channels, audioReason);
+        var audio = SourceSelection.Audio(source, audioIndex, out var audioReason, allowUnrestrictedMetadata: true);
+        if (diagnostics.Enabled(LogLevel.Debug))
+            diagnostics.Write(LogLevel.Debug, 2212, "Audio resolution; indexPresent={IndexPresent}; origin={Origin}; resolvedIndex={Index}; codec={Codec}; channels={Channels}; reason={Reason}",
+                audioIndex.HasValue, queryAudio.HasValue ? "query" : dto.AudioStreamIndex.HasValue ? "body" : source.DefaultAudioStreamIndex.HasValue ? "native-default" : "single-track-fallback",
+                audio?.Index, PluginDiagnostics.Codec(audio?.Codec), audio?.Channels, audioReason);
         if (audio is null) return Skip(audioReason);
         var selected=RuleEvaluator.Select(context.HttpContext.User,config,decision=>
         {
@@ -209,7 +226,8 @@ public sealed class PlaybackInfoActionFilter : IAsyncActionFilter
         if(selected is null)return Skip("input-filters-no-matching-rule");
         rule=selected;context.HttpContext.Items[typeof(TranscodingRule)]=rule;
         var capability=CodecRegistry.Find(rule.TargetCodec)!;
-        diagnostics.Write(LogLevel.Debug,2213,"Source-aware rule selected; ruleId={RuleId}; sourceProfile={Profile}; channelCount={Channels}; target={Target}; first-match=true",rule.Id,CodecRegistry.SourceProfile(audio),audio.Channels,rule.TargetCodec);
+        if (diagnostics.Enabled(LogLevel.Debug))
+            diagnostics.Write(LogLevel.Debug,2213,"Source-aware rule selected; ruleId={RuleId}; sourceProfile={Profile}; channelCount={Channels}; target={Target}; first-match=true",rule.Id,CodecRegistry.SourceProfile(audio),audio.Channels,rule.TargetCodec);
         if(rule.TargetCodec=="original")
         {
             // Preserve an authenticated, original-offer context for a later legitimate track change.
@@ -227,20 +245,25 @@ public sealed class PlaybackInfoActionFilter : IAsyncActionFilter
         if (diagnostics.Enabled(LogLevel.Debug))
         {
             var inputVideo = source.MediaStreams.FirstOrDefault(s => s.Type == MediaStreamType.Video);
-            diagnostics.Write(LogLevel.Debug, 2300, "Selected audio; index={AudioIndex}; codec={Codec}; channels={Channels}; layout={Layout}; bitrate={Bitrate}; sampleRate={SampleRate}; preserveStereo={PreserveStereo}; preserveCompatible={PreserveCompatible}",
-                audio.Index, PluginDiagnostics.Codec(audio.Codec), audio.Channels, PluginDiagnostics.SafeLabel(audio.ChannelLayout), audio.BitRate, audio.SampleRate, rule.PreserveStereo, rule.PreserveCompatibleAudio);
-            diagnostics.Write(LogLevel.Debug, 2301, "Source video; codec={VideoCodec}; width={Width}; height={Height}; range={VideoRange}; dvProfile={DvProfile}; dvLevel={DvLevel}; dvCompatibilityId={DvCompatibilityId}; source-metadata-only=true",
-                PluginDiagnostics.Codec(inputVideo?.Codec), inputVideo?.Width, inputVideo?.Height, inputVideo?.VideoRangeType.ToString(), inputVideo?.DvProfile, inputVideo?.DvLevel, inputVideo?.DvBlSignalCompatibilityId);
+            if (diagnostics.Enabled(LogLevel.Debug))
+                diagnostics.Write(LogLevel.Debug, 2300, "Selected audio; index={AudioIndex}; codec={Codec}; channels={Channels}; layout={Layout}; bitrate={Bitrate}; sampleRate={SampleRate}; preserveStereo={PreserveStereo}; preserveCompatible={PreserveCompatible}",
+                    audio.Index, PluginDiagnostics.Codec(audio.Codec), audio.Channels, PluginDiagnostics.SafeLabel(audio.ChannelLayout), audio.BitRate, audio.SampleRate, rule.PreserveStereo, rule.PreserveCompatibleAudio);
+            if (diagnostics.Enabled(LogLevel.Debug))
+                diagnostics.Write(LogLevel.Debug, 2301, "Source video; codec={VideoCodec}; width={Width}; height={Height}; range={VideoRange}; dvProfile={DvProfile}; dvLevel={DvLevel}; dvCompatibilityId={DvCompatibilityId}; source-metadata-only=true",
+                    PluginDiagnostics.Codec(inputVideo?.Codec), inputVideo?.Width, inputVideo?.Height, inputVideo?.VideoRangeType.ToString(), inputVideo?.DvProfile, inputVideo?.DvLevel, inputVideo?.DvBlSignalCompatibilityId);
         }
         const bool forceReencode = false;
         var transformStarted = Stopwatch.GetTimestamp();
-        diagnostics.Write(LogLevel.Debug, 2399, "Native video streaming profiles; count={Count}; offeredTarget={TargetOffered}",
-            dto.DeviceProfile.TranscodingProfiles?.Count(p => p?.Type == DlnaProfileType.Video),
-            dto.DeviceProfile.TranscodingProfiles?.Any(p => p?.AudioCodec?.Split(',').Any(c => c.Trim().Equals(rule.TargetCodec, StringComparison.OrdinalIgnoreCase)) == true));
+        if (diagnostics.Enabled(LogLevel.Debug))
+            diagnostics.Write(LogLevel.Debug, 2399, "Native video streaming profiles; count={Count}; offeredTarget={TargetOffered}",
+                dto.DeviceProfile.TranscodingProfiles?.Count(p => p?.Type == DlnaProfileType.Video),
+                dto.DeviceProfile.TranscodingProfiles?.Any(p => p?.AudioCodec?.Split(',').Any(c => c.Trim().Equals(rule.TargetCodec, StringComparison.OrdinalIgnoreCase)) == true));
         var position = 0;
+        if (diagnostics.Enabled(LogLevel.Debug))
         foreach (var path in dto.DeviceProfile.TranscodingProfiles?.Where(p => p is not null && p.Type == DlnaProfileType.Video).Take(8) ?? [])
-            diagnostics.Write(LogLevel.Debug, 2398, "Offered video streaming profile; position={Position}; container={Container}; protocol={Protocol}; audio={Audio}; video={Video}; channelLimit={Channels}",
-                ++position, SourceSelection.Container(path.Container), path.Protocol.ToString(), PluginDiagnostics.Codec(path.AudioCodec), PluginDiagnostics.Codec(path.VideoCodec), int.TryParse(path.MaxAudioChannels, out var cap) ? cap : (int?)null);
+            if (diagnostics.Enabled(LogLevel.Debug))
+                diagnostics.Write(LogLevel.Debug, 2398, "Offered video streaming profile; position={Position}; container={Container}; protocol={Protocol}; audio={Audio}; video={Video}; channelLimit={Channels}",
+                    ++position, SourceSelection.Container(path.Container), path.Protocol.ToString(), PluginDiagnostics.Codec(path.AudioCodec), PluginDiagnostics.Codec(path.VideoCodec), int.TryParse(path.MaxAudioChannels, out var cap) ? cap : (int?)null);
         var effectiveRule=JsonSerializer.Deserialize<TranscodingRule>(JsonSerializer.SerializeToUtf8Bytes(rule))!;
         effectiveRule.MaxAudioChannels=CodecRegistry.EffectiveChannels(capability,rule.MaxAudioChannels,audio.Channels!.Value);
         if(CodecRegistry.Compatible(rule,audio))effectiveRule.MaxAudioChannels=rule.MaxAudioChannels; // Existing compatible 3/4/5/7-channel bitstreams need no encoder layout conversion.
@@ -248,21 +271,20 @@ public sealed class PlaybackInfoActionFilter : IAsyncActionFilter
         if(rule.TargetCodec=="mp2")effectiveRule.MaxAudioBitrate=effectiveRule.MaxAudioChannels*128000;
         var transformed = AudioProfileTransformer.Transform(dto.DeviceProfile, effectiveRule, false, out var profileReason);
         if (options.PerformanceMeasurements && rule.EnableDiagnostics)
-            diagnostics.Write(LogLevel.Debug, 2992, "Profile transformation durationMs={DurationMs}", Stopwatch.GetElapsedTime(transformStarted).TotalMilliseconds);
+            if (diagnostics.Enabled(LogLevel.Debug))
+                diagnostics.Write(LogLevel.Debug, 2992, "Profile transformation durationMs={DurationMs}", Stopwatch.GetElapsedTime(transformStarted).TotalMilliseconds);
         if (transformed is null) return Skip(profileReason);
         var credential = PlaybackCredential.Resolve(context.HttpContext.User, _devices, out var credentialReason);
-        diagnostics.Write(LogLevel.Debug, 2405, "Negotiation credential verification; verified={Verified}; reason={Reason}; credentialRef={CredentialRef}", credential is not null, credentialReason, PluginDiagnostics.Reference(credential?.Key));
+        if (diagnostics.Enabled(LogLevel.Debug))
+            diagnostics.Write(LogLevel.Debug, 2405, "Negotiation credential verification; verified={Verified}; reason={Reason}; credentialRef={CredentialRef}", credential is not null, credentialReason, PluginDiagnostics.Reference(credential?.Key));
         if (credential is null) return Skip(credentialReason);
         RuleEvaluator.Identity(context.HttpContext.User, out var device, out _);
-        var videoAudioLimits=dto.DeviceProfile.CodecProfiles.Where(p=>p.Type==CodecType.VideoAudio&&(string.IsNullOrEmpty(p.Codec)||CodecRegistry.Contains(p.Codec,rule.TargetCodec))).ToArray();
-        int NativeLimit(ProfileConditionValue field,int fallback)=>videoAudioLimits.SelectMany(p=>p.Conditions).Where(c=>c.Property==field&&c.Condition is ProfileConditionType.Equals or ProfileConditionType.LessThanEqual)
-            .Select(c=>int.TryParse(c.Value,out var n)&&n>0?n:fallback).Append(fallback).Min();
-        var mkvOffer=rule.TargetCodec=="ac3"||dto.DeviceProfile.TranscodingProfiles!.Any(p=>p.Type==DlnaProfileType.Video&&p.Context==EncodingContext.Streaming&&p.Protocol==MediaStreamProtocol.http&&p.Container is "mkv" or "matroska"&&CodecRegistry.Contains(p.AudioCodec,rule.TargetCodec));
-        var nativeMaxChannels=dto.DeviceProfile.TranscodingProfiles!.Where(p=>p.Type==DlnaProfileType.Video&&p.Context==EncodingContext.Streaming&&CodecRegistry.Contains(p.AudioCodec,rule.TargetCodec))
-            .Select(p=>int.TryParse(p.MaxAudioChannels,out var n)&&n>0?n:8).Append(8).Min();
+        var clientOffers=CodecRegistry.VerifiedMkvOffers(dto.DeviceProfile);
+        var targetOffer=clientOffers.FirstOrDefault(p=>p.Codec==rule.TargetCodec);
         context.HttpContext.Items[typeof(PreparedPolicy)] = new PreparedPolicy(userId, device, itemId.Value, source.Id, audio.Index, PlaybackPolicySessions.Fingerprint(rule))
-            { CredentialKey = credential.Key, CredentialDevice = credential.Device,TargetCodec=rule.TargetCodec,MaxChannels=Math.Min(nativeMaxChannels,NativeLimit(ProfileConditionValue.AudioChannels,8)),MaxBitrate=NativeLimit(ProfileConditionValue.AudioBitrate,int.MaxValue),
-                ProgressiveOfferValidated=mkvOffer&&!videoAudioLimits.Any(p=>p.ApplyConditions.Length!=0||p.Conditions.Any(c=>c.Property is not(ProfileConditionValue.AudioChannels or ProfileConditionValue.AudioBitrate))),ClientOffers=CodecRegistry.VerifiedMkvOffers(dto.DeviceProfile) };
+            { CredentialKey = credential.Key, CredentialDevice = credential.Device,TargetCodec=rule.TargetCodec,
+                MaxChannels=targetOffer?.MaxChannels??0,MaxBitrate=targetOffer?.MaxBitrate??0,
+                ProgressiveOfferValidated=targetOffer?.ProgressiveAllowed==true,ClientOffers=clientOffers };
         // Retain an authenticated context even when this track is preserved; later track selection is mutable.
         if (rule.LegacyPreserveMonoStereo && audio.Channels <= 2) return Skip("stereo-preserved");
         var nativeCopyAllowed=CodecRegistry.Compatible(rule,audio)&&user.HasPermission(PermissionKind.EnablePlaybackRemuxing)&&(Argument<bool>("allowAudioStreamCopy")??dto.AllowAudioStreamCopy)!=false;
@@ -277,10 +299,12 @@ public sealed class PlaybackInfoActionFilter : IAsyncActionFilter
             var videoConstraintsSame = JsonSerializer.Serialize(dto.DeviceProfile.CodecProfiles.Where(p => p.Type == CodecType.Video))
                 == JsonSerializer.Serialize(transformed.CodecProfiles.Where(p => p.Type == CodecType.Video));
             var videoOffersSame = dto.DeviceProfile.TranscodingProfiles!.Select(p => p.VideoCodec).SequenceEqual(transformed.TranscodingProfiles.Select(p => p.VideoCodec));
-            diagnostics.Write(LogLevel.Debug, 2400, "Profile change; directProfilesBefore={Before}; directProfilesAfter={After}; addedTargetGuard=true; target={Target}; maxChannels={MaxChannels}; maxBitrate={MaxBitrate}; videoConstraintsUnchanged={VideoConstraints}; videoOffersUnchanged={VideoOffers}; forceAudioReencode={ForceAudioReencode}",
-                dto.DeviceProfile.DirectPlayProfiles.Length, transformed.DirectPlayProfiles.Length, rule.TargetCodec, rule.MaxAudioChannels, rule.MaxAudioBitrate, videoConstraintsSame, videoOffersSame, forceReencode);
+            if (diagnostics.Enabled(LogLevel.Debug))
+                diagnostics.Write(LogLevel.Debug, 2400, "Profile change; directProfilesBefore={Before}; directProfilesAfter={After}; addedTargetGuard=true; target={Target}; maxChannels={MaxChannels}; maxBitrate={MaxBitrate}; videoConstraintsUnchanged={VideoConstraints}; videoOffersUnchanged={VideoOffers}; forceAudioReencode={ForceAudioReencode}",
+                    dto.DeviceProfile.DirectPlayProfiles.Length, transformed.DirectPlayProfiles.Length, rule.TargetCodec, rule.MaxAudioChannels, rule.MaxAudioBitrate, videoConstraintsSame, videoOffersSame, forceReencode);
             if (diagnostics.Enabled(LogLevel.Trace))
-                diagnostics.Write(LogLevel.Trace, 2401, "Sanitized profiles; before={Before}; after={After}", JsonSerializer.Serialize(PluginDiagnostics.Profile(dto.DeviceProfile)), JsonSerializer.Serialize(PluginDiagnostics.Profile(transformed)));
+                if (diagnostics.Enabled(LogLevel.Trace))
+                    diagnostics.Write(LogLevel.Trace, 2401, "Sanitized profiles; before={Before}; after={After}", JsonSerializer.Serialize(PluginDiagnostics.Profile(dto.DeviceProfile)), JsonSerializer.Serialize(PluginDiagnostics.Profile(transformed)));
         }
         diagnostics.Write(LogLevel.Information, 2402, "ATC applied; ruleId={RuleId}; offeredTarget={Target}; maxChannels={MaxChannels}; maxBitrate={MaxBitrate}; actualEncoder=not-yet-observed",
             rule.Id, rule.TargetCodec, rule.MaxAudioChannels, rule.MaxAudioBitrate);
@@ -292,6 +316,7 @@ public sealed class PlaybackInfoActionFilter : IAsyncActionFilter
 
     private static void AnalyzeResponse(ActionExecutedContext context, TranscodingRule rule, bool applied, PluginDiagnostics diagnostics)
     {
+        if (context.Exception is null && !diagnostics.Enabled(LogLevel.Debug)) return;
         if (context.Exception is not null)
         {
             diagnostics.Failure(2502, "controller-returned-exception-response-not-modified", context.Exception);
@@ -299,11 +324,13 @@ public sealed class PlaybackInfoActionFilter : IAsyncActionFilter
         }
         if (context.Result is not ObjectResult { Value: PlaybackInfoResponse response })
         {
-            diagnostics.Write(LogLevel.Debug, 2500, "Native response unavailable for analysis; result-not-modified=true");
+            if (diagnostics.Enabled(LogLevel.Debug))
+                diagnostics.Write(LogLevel.Debug, 2500, "Native response unavailable for analysis; result-not-modified=true");
             return;
         }
-        diagnostics.Write(LogLevel.Debug, 2500, "Native PlaybackInfo offer; sources={Sources}; error={Error}; client-use-and-ffmpeg-not-observed=true",
-            response.MediaSources.Count, response.ErrorCode?.ToString() ?? "none");
+        if (diagnostics.Enabled(LogLevel.Debug))
+            diagnostics.Write(LogLevel.Debug, 2500, "Native PlaybackInfo offer; sources={Sources}; error={Error}; client-use-and-ffmpeg-not-observed=true",
+                response.MediaSources.Count, response.ErrorCode?.ToString() ?? "none");
         foreach (var source in response.MediaSources.Take(8))
         {
             var query = QueryHelpers.ParseQuery(source.TranscodingUrl is null ? string.Empty : new Uri("http://local.invalid" + (source.TranscodingUrl.StartsWith('/') ? "" : "/") + source.TranscodingUrl).Query);
@@ -312,19 +339,23 @@ public sealed class PlaybackInfoActionFilter : IAsyncActionFilter
             var audio = PluginDiagnostics.Codec(Get("AudioCodec"));
             var video = PluginDiagnostics.Codec(Get("VideoCodec"));
             var reasons = Enum.TryParse<TranscodeReason>(Get("TranscodeReasons"), out var r) ? r.ToString() : "unavailable";
-            diagnostics.Write(LogLevel.Debug, 2501, "Native source offer; directPlay={DirectPlay}; directStream={DirectStream}; transcoding={Transcoding}; audioOffer={Audio}; videoOffer={Video}; channelLimit={Channels}; bitrate={Bitrate}; reasons={Reasons}; response-unchanged=true",
-                source.SupportsDirectPlay, source.SupportsDirectStream, source.SupportsTranscoding, audio, video, Number("TranscodingMaxAudioChannels"), Number("AudioBitrate"), reasons);
-            diagnostics.Write(LogLevel.Debug, 2505, "Native timeline offer; negotiationRef={NegotiationRef}; originalRuntimeTicks={RuntimeTicks}; offeredStartTicks={StartTicks}; offeredCopyTimestamps={CopyTimestamps}; container={Container}; protocol={Protocol}; responseDurationAndUrlUnchanged=true",
-                PlaybackPolicySessions.SessionReference(response.PlaySessionId), source.RunTimeTicks,
-                long.TryParse(Get("StartTimeTicks"), out var ticks) ? ticks : (long?)null,
-                bool.TryParse(Get("CopyTimestamps"), out var copy) ? copy : (bool?)null,
-                source.TranscodingContainer is "mkv" or "matroska" or "ts" or "mp4" ? source.TranscodingContainer : "other",
-                source.TranscodingSubProtocol.ToString());
+            if (diagnostics.Enabled(LogLevel.Debug))
+                diagnostics.Write(LogLevel.Debug, 2501, "Native source offer; directPlay={DirectPlay}; directStream={DirectStream}; transcoding={Transcoding}; audioOffer={Audio}; videoOffer={Video}; channelLimit={Channels}; bitrate={Bitrate}; reasons={Reasons}; response-unchanged=true",
+                    source.SupportsDirectPlay, source.SupportsDirectStream, source.SupportsTranscoding, audio, video, Number("TranscodingMaxAudioChannels"), Number("AudioBitrate"), reasons);
+            if (diagnostics.Enabled(LogLevel.Debug))
+                diagnostics.Write(LogLevel.Debug, 2505, "Native timeline offer; negotiationRef={NegotiationRef}; originalRuntimeTicks={RuntimeTicks}; offeredStartTicks={StartTicks}; offeredCopyTimestamps={CopyTimestamps}; container={Container}; protocol={Protocol}; responseDurationAndUrlUnchanged=true",
+                    PlaybackPolicySessions.SessionReference(response.PlaySessionId), source.RunTimeTicks,
+                    long.TryParse(Get("StartTimeTicks"), out var ticks) ? ticks : (long?)null,
+                    bool.TryParse(Get("CopyTimestamps"), out var copy) ? copy : (bool?)null,
+                    source.TranscodingContainer is "mkv" or "matroska" or "ts" or "mp4" ? source.TranscodingContainer : "other",
+                    source.TranscodingSubProtocol.ToString());
+            if (diagnostics.Enabled(LogLevel.Trace))
             foreach (var track in source.MediaStreams.Where(s => s.Type is MediaStreamType.Audio or MediaStreamType.Video).Take(16))
-                diagnostics.Write(LogLevel.Trace, 2504, "Native source metadata; type={Type}; index={Index}; codec={Codec}; channels={Channels}; bitrate={Bitrate}; metadata-not-encoded-output=true",
-                    track.Type.ToString(), track.Index, PluginDiagnostics.Codec(track.Codec), track.Channels, track.BitRate);
+                if (diagnostics.Enabled(LogLevel.Trace))
+                    diagnostics.Write(LogLevel.Trace, 2504, "Native source metadata; type={Type}; index={Index}; codec={Codec}; channels={Channels}; bitrate={Bitrate}; metadata-not-encoded-output=true",
+                        track.Type.ToString(), track.Index, PluginDiagnostics.Codec(track.Codec), track.Channels, track.BitRate);
             if (applied && !string.IsNullOrEmpty(source.TranscodingUrl) && (audio != rule.TargetCodec || CodecRegistry.Find(rule.TargetCodec)?.QualityMode=="bitrate"&&Number("AudioBitrate")>rule.MaxAudioBitrate || Number("TranscodingMaxAudioChannels") > rule.MaxAudioChannels))
-                diagnostics.Write(LogLevel.Warning, 2503, "Native offer differs from intended audio policy; ruleId={RuleId}; inspect-client-and-native-constraints; response-not-modified=true", rule.Id);
+                diagnostics.Write(LogLevel.Debug, 2503, "Provisional native PlaybackInfo offer differs from intended audio policy; ruleId={RuleId}; progressive-revalidation-pending=true; ffmpeg-output-not-observed=true; playback-failure-not-established=true; response-not-modified=true", rule.Id);
         }
     }
 }
