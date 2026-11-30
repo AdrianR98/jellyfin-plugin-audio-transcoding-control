@@ -3,10 +3,18 @@
     "category": "General",
     "guid": "c48a5098-04e0-4de5-a46c-8adae788f91b",
     "name": "Jellyfin Audio Transcoding Control",
-    "description": "Experimental AC3 audio policies for explicitly selected devices and users. Disabled by default; native dashboard configuration and sanitized diagnostics.",
-    "overview": "Experimental ordered device/user AC3 policies and native dashboard configuration.",
+    "description": "Experimental manual device/user audio policies with explicit input filters, native dashboard and sanitized diagnostics. Disabled by default; native capabilities and permissions remain authoritative.",
+    "overview": "Manual multi-codec audio policies with explicitly scoped ordered rules.",
     "owner": "AdrianR98",
     "versions": [
+      {
+        "version": "0.3.0.0",
+        "changelog": "M3 manual multi-codec targets and explicit input codec/channel filters; schema 3 preserves rules and legacy mono/stereo first-match exceptions. Registry-driven dashboard, global default-off Debug, compact report and separate Compatibility view. Verified native MKV/HLS paths; native same-codec, layout and bitrate restrictions apply. Real Fire TV/receiver/timeline validation remains pending.",
+        "targetAbi": "10.11.11.0",
+        "sourceUrl": "https://github.com/AdrianR98/jellyfin-plugin-audio-transcoding-control/releases/download/v0.3.0/Jellyfin.Plugin.AudioTranscodingControl-0.3.0.zip",
+        "checksum": "495694b2fa8b155fcb07b375e9243277",
+        "timestamp": "2026-11-30T20:46:38Z"
+      },
       {
         "version": "0.2.6.0",
         "changelog": "Optional Experimental Progressive MKV Timestamp Preservation, disabled by default, uses only the native CopyTimestamps parameter on validated audio-transcoding/video-copy MKV requests. Existing permissions, audio policy and identity binding unchanged. Stop playback and open a fresh session after toggling; native cache keys omit the option. Fire TV timeline, resume, receiver and Dolby Vision compatibility remain unconfirmed pending manual validation. Existing 56 tests passed. Same GUID/schema and sequential catalog.",

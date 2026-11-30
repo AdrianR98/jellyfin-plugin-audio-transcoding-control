@@ -1,0 +1,13 @@
+[
+  {"codec":"ac3","channels":6,"bitrate":"640000","video":"hevc","width":3840},
+  {"codec":"eac3","channels":6,"bitrate":"640000","video":"hevc","width":3840},
+  {"codec":"aac","channels":6,"bitrate":null,"video":"hevc","width":3840},
+  {"codec":"opus","channels":8,"bitrate":null,"video":"hevc","width":3840},
+  {"codec":"mp3","channels":2,"bitrate":"256000","video":"hevc","width":3840},
+  {"codec":"flac","channels":8,"bitrate":null,"video":"hevc","width":3840},
+  {"codec":"alac","channels":2,"bitrate":null,"video":"hevc","width":3840},
+  {"codec":"pcm_s16le","channels":8,"bitrate":"6144000","video":"hevc","width":3840},
+  {"codec":"pcm_s24le","channels":8,"bitrate":"9216000","video":"hevc","width":3840},
+  {"codec":"vorbis","channels":8,"bitrate":null,"video":"hevc","width":3840},
+  {"codec":"mp2","channels":2,"bitrate":"256000","video":"hevc","width":3840}
+]

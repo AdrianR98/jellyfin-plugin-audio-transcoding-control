@@ -11,3 +11,4 @@ artifacts/
 *.zip
 .local/
 work/
+output/

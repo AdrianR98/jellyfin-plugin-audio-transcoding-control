@@ -1,0 +1,4 @@
+{
+  "outputs": [{"codec": "flac", "sampleBytes": 18432000, "decodedSamplesIdentical": true}, {"codec": "pcm_s24le", "sampleBytes": 18432000, "decodedSamplesIdentical": true}],
+  "sourceVideoMetadata": ["H.26[45] User Data Unregistered SEI message", "Mastering display metadata", "Content light level metadata", "HDR Dynamic Metadata SMPTE2094-40 (HDR10+)", "Dolby Vision RPU Data", "Dolby Vision Metadata"]
+}

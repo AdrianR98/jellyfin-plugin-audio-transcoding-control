@@ -1,5 +1,8 @@
 # Project context
 
+- Active M3 candidate: 0.3.0.0 / schema 3 on feature/m3-multicodec. Read docs/m3.0.md and docs/codec-capabilities.md. Present the full acceptance report before publishing v0.3.0, merging main or switching the public catalog. Historical v0.2.6 publication authorization does not cover M3. No other projects or production server changes.
+- The registry controls server validation and UI options. Targets remain manual; input filters participate in first-match selection. Legacy mono/stereo exceptions block later rules. Debug is one global default-off switch; real errors remain. Timestamp compatibility is separate and retains saved state.
+
 - Current M2.6 release: 0.2.6.0, regular sequential version/catalog, same GUID. User authorizes publication/main merge; no Stable/Preview/RC split or build suffix. Timestamp Preservation stays experimental and default off; Fire TV validation pending. No production changes.
 
 - Jellyfin Audio Transcoding Control, namespace `Jellyfin.Plugin.AudioTranscodingControl`, GPL-3.0-only. Keep template attribution and THIRD-PARTY-NOTICES.md.

@@ -1,0 +1,13 @@
+[
+  {"path":"hls-ts","codec":"ac3","channels":6,"video":"hevc","segments":2},
+  {"path":"hls-mp4","codec":"ac3","channels":6,"video":"hevc","segments":2},
+  {"path":"hls-ts","codec":"eac3","channels":6,"video":"hevc","segments":2},
+  {"path":"hls-mp4","codec":"eac3","channels":6,"video":"hevc","segments":2},
+  {"path":"hls-ts","codec":"aac","channels":6,"video":"hevc","segments":2},
+  {"path":"hls-mp4","codec":"aac","channels":6,"video":"hevc","segments":2},
+  {"path":"hls-ts","codec":"mp3","channels":2,"video":"hevc","segments":2},
+  {"path":"hls-mp4","codec":"mp3","channels":2,"video":"hevc","segments":2},
+  {"path":"hls-mp4","codec":"opus","channels":6,"video":"hevc","segments":2},
+  {"path":"hls-mp4","codec":"flac","channels":6,"video":"hevc","segments":2},
+  {"path":"hls-mp4","codec":"alac","channels":2,"video":"hevc","segments":2}
+]

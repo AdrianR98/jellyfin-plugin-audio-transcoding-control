@@ -1,0 +1,17 @@
+{
+  "from": "0.2.6.0",
+  "to": "0.3.0.0",
+  "server": "10.11.11",
+  "catalogOfferedUpdate": true,
+  "nativeInstallHTTP": 204,
+  "restartLoadedActive": true,
+  "schema3Migrated": true,
+  "ruleIdentityScopesLimitsActivationPreserved": true,
+  "timestampAndDebugPreserved": true,
+  "installedDllMatchesPackage": true,
+  "packageReproducible": true,
+  "packageMD5": "495694b2fa8b155fcb07b375e9243277",
+  "packageSHA256": "211974fbb05b46ff72708150a11cd2833bd1f40344ba5f9263e83fe674e2e92b",
+  "catalogTransport": "temporary loopback-only fixture; public release deliberately unpublished",
+  "fixtureRepositoryRemoved": true
+}
