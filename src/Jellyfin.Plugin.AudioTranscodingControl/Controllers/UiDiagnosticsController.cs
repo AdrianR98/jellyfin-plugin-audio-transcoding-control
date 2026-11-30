@@ -30,7 +30,7 @@ public sealed class UiDiagnosticsController(ILogger<UiDiagnosticsController> log
     [RequestSizeLimit(16384)]
     public IActionResult Post([FromBody] UiDiagnosticBatch batch)
     {
-        if (batch.SessionId == Guid.Empty || (batch.UiVersion is not null && batch.UiVersion is not ("0.2.1.0" or "0.2.2.0" or "0.2.3.0" or "0.2.4.0" or "0.2.5.0" or "0.2.6.0"))
+        if (batch.SessionId == Guid.Empty || (batch.UiVersion is not null && batch.UiVersion is not ("0.2.1.0" or "0.2.2.0" or "0.2.3.0" or "0.2.4.0" or "0.2.5.0" or "0.2.6.0" or "0.3.0.0"))
             || batch.Events is null || batch.Events.Length is < 1 or > 32
             || batch.Events.Any(e => e is null || !Events.Contains(e.Event) || !Steps.Contains(e.Step) || !Codes.Contains(e.Code)
                 || !Kinds.Contains(e.Kind) || !Elements.Contains(e.Element) || e.Sequence is < 1 or > 1000000 || e.Status is < 100 or > 599
@@ -42,11 +42,18 @@ public sealed class UiDiagnosticsController(ILogger<UiDiagnosticsController> log
             return BadRequest();
 
         // Independent of persisted config: bootstrap errors must be visible before configuration can load.
-        var diagnostics = new PluginDiagnostics(logger, new() { Level = "Information" }, batch.SessionId.ToString("N"));
+        var debug=false;
+        try{debug=Plugin.Instance?.GetConfigurationSnapshot().EnableDebugLogging==true;}
+        catch(Exception){logger.LogError("ATC critical UI bootstrap error; reason=configuration-unavailable; details-redacted=true");}
+        var diagnostics = new PluginDiagnostics(logger,Configuration.DiagnosticOptions.FromSwitch(debug),batch.SessionId.ToString("N"));
         foreach (var entry in batch.Events)
-            diagnostics.Write(entry.Event == "error" ? LogLevel.Warning : LogLevel.Information, entry.Event == "error" ? 3101 : 3100,
+        {
+            var critical=entry.Event=="error"&&entry.Step is "interface" or "configuration";
+            if(!debug&&!critical)continue;
+            diagnostics.Write(critical ? LogLevel.Error : entry.Event == "error" ? LogLevel.Warning : LogLevel.Information, entry.Event == "error" ? 3101 : 3100,
                 "[ATC:UI] event={UiEvent}; step={Step}; code={Code}; sequence={Sequence}; status={HttpStatus}; durationMs={DurationMs}; count={Count}; schema={Schema}; clientUiVersion={ClientUiVersion}; serverPluginVersion=0.2.6.0; rulePosition={RulePosition}; ruleId={RuleId}; field={Field}; selectedDevices={SelectedDevices}; selectedUsers={SelectedUsers}; enabledRules={EnabledRules}; allDevices={AllDevices}; allUsers={AllUsers}; ruleEnabled={RuleEnabled}; rulesBefore={RulesBefore}; rulesAfter={RulesAfter}; dirty={Dirty}; result={Result}; reason={Reason}; errorKind={ErrorKind}; missingElement={MissingElement}; safeStack={SafeStack}",
                 entry.Event, entry.Step, entry.Code, entry.Sequence, entry.Status.HasValue ? (object)entry.Status.Value : "unknown", entry.DurationMs, entry.Count, entry.Schema, batch.UiVersion ?? "unknown", entry.RulePosition, entry.RuleId, entry.Field, entry.SelectedDevices, entry.SelectedUsers, entry.EnabledRules, entry.AllDevices, entry.AllUsers, entry.RuleEnabled, entry.RulesBefore, entry.RulesAfter, entry.Dirty, entry.Result, entry.Reason, entry.Kind, entry.Element, string.Join(" <- ", entry.Frames));
+        }
         return NoContent();
     }
 

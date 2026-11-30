@@ -25,14 +25,14 @@ public sealed class MultiRuleTests
         var serializer = new XmlSerializer(typeof(PluginConfiguration)); using var xml = new StringWriter(); serializer.Serialize(xml, destination);
         using var reader = new StringReader(xml.ToString());
         Assert.True(((PluginConfiguration)serializer.Deserialize(reader)!).ExperimentalProgressiveMkvTimestampPreservation);
-        Assert.Empty(destination.Rules); Assert.Equal(2, destination.SchemaVersion);
+        Assert.Empty(destination.Rules); Assert.Equal(ConfigurationMigration.CurrentSchema, destination.SchemaVersion);
     }
 
     private static readonly Guid User = new("ef6ce028-64e1-427b-b897-5bf5908992dd");
     private static ClaimsPrincipal Principal(string device = "test-device-b", Guid? user = null) => new(new ClaimsIdentity([
         new(InternalClaimTypes.DeviceId, device), new(InternalClaimTypes.UserId, (user ?? User).ToString())], "synthetic"));
     private static TranscodingRule Rule() => new() { IsEnabled = true, DeviceIds = ["test-device-a", "test-device-b"], UserIds = [Guid.NewGuid(), User] };
-    private static PluginConfiguration Config(params TranscodingRule[] rules) => new() { SchemaVersion = 2, IsEnabled = true, Rules = rules };
+    private static PluginConfiguration Config(params TranscodingRule[] rules) => new() { SchemaVersion = ConfigurationMigration.CurrentSchema, IsEnabled = true, Rules = rules };
 
     [Fact]
     public void DisabledDraftAndEmptyRuleListRoundTripWithoutImplicitAll()
@@ -95,7 +95,7 @@ public sealed class MultiRuleTests
         Assert.Equal(legacy.Ac3Rule.DeviceId, migrated.Rules[0].DeviceIds[0]);
         Assert.Equal(User, migrated.Rules[0].UserIds[0]);
         Assert.False(migrated.Rules[0].AllDevices); Assert.False(migrated.Rules[0].AllUsers);
-        Assert.Equal("Debug", migrated.Diagnostics.Level);
+        Assert.Equal("Trace", migrated.Diagnostics.Level); Assert.True(migrated.EnableDebugLogging);
         Assert.Empty(ConfigurationMigration.Errors(migrated));
         var serializer = new XmlSerializer(typeof(PluginConfiguration));
         using var writer = new StringWriter(); serializer.Serialize(writer, migrated);
@@ -117,14 +117,15 @@ public sealed class MultiRuleTests
     {
         var source = HostFixture.Profile(); var before = JsonSerializer.Serialize(source);
         var rule = Rule(); rule.MaxAudioChannels = 2; rule.MaxAudioBitrate = 192000;
-        var transformed = Ac3ProfileTransformer.Transform(source, rule)!;
+        var transformed = AudioProfileTransformer.Transform(source, rule)!;
         Assert.NotNull(transformed); Assert.Equal(before, JsonSerializer.Serialize(source));
         Assert.All(transformed.TranscodingProfiles.Where(p => p.Type == MediaBrowser.Model.Dlna.DlnaProfileType.Video), p => { Assert.Equal("ac3", p.AudioCodec); Assert.Equal("2", p.MaxAudioChannels); });
         Assert.Contains(transformed.CodecProfiles.SelectMany(p => p.Conditions), c => c.Property == MediaBrowser.Model.Dlna.ProfileConditionValue.AudioBitrate && c.Value == "192000");
-        var forced = Ac3ProfileTransformer.Transform(source, rule, true)!;
-        Assert.DoesNotContain(forced.DirectPlayProfiles, p => p.Type == MediaBrowser.Model.Dlna.DlnaProfileType.Video);
+        var forced = AudioProfileTransformer.Transform(source, rule, true)!;
+        // M3 deliberately removes forced re-encoding, even for callers of the legacy overload.
+        Assert.Contains(forced.DirectPlayProfiles, p => p.Type == MediaBrowser.Model.Dlna.DlnaProfileType.Video);
         rule.MaxAudioBitrate = 640001;
-        Assert.Null(Ac3ProfileTransformer.Transform(source, rule));
+        Assert.Null(AudioProfileTransformer.Transform(source, rule));
     }
 
     [Fact]

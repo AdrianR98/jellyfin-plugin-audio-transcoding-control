@@ -14,6 +14,10 @@ internal sealed record PreparedPolicy(Guid User, string Device, Guid Item, strin
     internal string? CredentialKey { get; init; }
     internal string? CredentialDevice { get; init; }
     internal bool Ambiguous { get; init; }
+    internal string TargetCodec { get; init; } = "ac3";
+    internal int MaxChannels { get; init; } = 6;
+    internal int MaxBitrate { get; init; } = 640000;
+    internal bool ProgressiveOfferValidated { get; init; } = true;
 
     // This is the native response's transport field, never a replacement authentication identity.
     // Parse once with ASP.NET query semantics, including '+' and percent escapes. Do not normalize opaque IDs.

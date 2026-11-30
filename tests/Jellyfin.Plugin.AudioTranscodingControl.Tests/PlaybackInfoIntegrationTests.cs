@@ -72,7 +72,7 @@ public sealed class PlaybackInfoIntegrationTests
             case "no-permission": fixture.User.SetPermission(PermissionKind.EnableAudioPlaybackTranscoding, false); break;
             case "no-encoder": fixture.EncoderAvailable = false; break;
             case "transcoding-false": request.EnableTranscoding = false; break;
-            case "unsupported-profile": request.DeviceProfile!.TranscodingProfiles[0].AudioCodec = "aac"; break;
+            case "unsupported-profile": foreach(var p in request.DeviceProfile!.TranscodingProfiles)p.AudioCodec="aac"; break;
             case "metadata-failure": fixture.ThrowOnMetadata = true; break;
         }
 
@@ -121,14 +121,14 @@ public sealed class PlaybackInfoIntegrationTests
     {
         var original = HostFixture.Profile();
         var before = JsonSerializer.Serialize(original);
-        var transformed = Ac3ProfileTransformer.Transform(original)!;
+        var transformed = AudioProfileTransformer.Transform(original)!;
         Assert.Equal(before, JsonSerializer.Serialize(original));
         Assert.NotSame(original, transformed);
         Assert.NotSame(original.CodecProfiles[0].Conditions, transformed.CodecProfiles[1].Conditions);
         Assert.Equal(original.TranscodingProfiles[0].VideoCodec, transformed.TranscodingProfiles[0].VideoCodec);
         Assert.Equal(JsonSerializer.Serialize(original.CodecProfiles[0]), JsonSerializer.Serialize(transformed.CodecProfiles[1]));
         Assert.Equal("aac", transformed.TranscodingProfiles.Single(p => p.Type == DlnaProfileType.Audio).AudioCodec);
-        Assert.Equal(JsonSerializer.Serialize(transformed), JsonSerializer.Serialize(Ac3ProfileTransformer.Transform(transformed)));
+        Assert.Equal(JsonSerializer.Serialize(transformed), JsonSerializer.Serialize(AudioProfileTransformer.Transform(transformed)));
     }
 
     [Fact]
@@ -155,11 +155,12 @@ public sealed class PlaybackInfoIntegrationTests
     {
         var profile = HostFixture.Profile();
         profile.CodecProfiles = [new() { Type = CodecType.VideoAudio, Codec = "ac3", Conditions = [new(ProfileConditionType.LessThanEqual, ProfileConditionValue.AudioChannels, "2", true)] }];
-        Assert.Null(Ac3ProfileTransformer.Transform(profile));
+        Assert.Null(AudioProfileTransformer.Transform(profile));
         profile = HostFixture.Profile(); profile.TranscodingProfiles[0].Protocol = Jellyfin.Data.Enums.MediaStreamProtocol.http;
-        Assert.Null(Ac3ProfileTransformer.Transform(profile));
+        var narrowed=AudioProfileTransformer.Transform(profile);
+        Assert.NotNull(narrowed);Assert.DoesNotContain(narrowed.TranscodingProfiles,p=>p.Type==DlnaProfileType.Video&&p.Protocol==Jellyfin.Data.Enums.MediaStreamProtocol.http);
         profile = HostFixture.Profile(); profile.CodecProfiles[0].Conditions = null!;
-        Assert.Null(Ac3ProfileTransformer.Transform(profile));
+        Assert.Null(AudioProfileTransformer.Transform(profile));
     }
 
     internal static PlaybackInfoDto Request(HostFixture fixture) => new()

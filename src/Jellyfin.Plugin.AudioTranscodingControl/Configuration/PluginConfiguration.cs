@@ -34,5 +34,7 @@ public sealed class PluginConfiguration : BasePluginConfiguration
     public bool ShouldSerializeAc3Rule() => SchemaVersion < ConfigurationMigration.CurrentSchema;
 
     /// <summary>Suppresses the legacy diagnostic switch after migration.</summary>
-    public bool ShouldSerializeEnableDebugLogging() => SchemaVersion < ConfigurationMigration.CurrentSchema;
+    public bool ShouldSerializeEnableDebugLogging() => true;
+    /// <summary>Retain old XML input compatibility, but do not persist obsolete category settings.</summary>
+    public bool ShouldSerializeDiagnostics() => SchemaVersion < ConfigurationMigration.CurrentSchema;
 }

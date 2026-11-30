@@ -13,7 +13,7 @@ namespace Jellyfin.Plugin.AudioTranscodingControl.Diagnostics;
 internal sealed class PluginDiagnostics(ILogger logger, DiagnosticOptions options, string correlation)
 {
     private static readonly byte[] Salt = RandomNumberGenerator.GetBytes(32);
-    internal bool Enabled(LogLevel level) => Enum.TryParse<LogLevel>(options.Level, out var threshold)
+    internal bool Enabled(LogLevel level) => level >= LogLevel.Error && logger.IsEnabled(level) || Enum.TryParse<LogLevel>(options.Level, out var threshold)
         && level >= threshold && (logger.IsEnabled(level) || (level <= LogLevel.Debug && logger.IsEnabled(LogLevel.Information)));
 
     internal void Write(LogLevel level, int id, string message, params object?[] values)
@@ -29,7 +29,7 @@ internal sealed class PluginDiagnostics(ILogger logger, DiagnosticOptions option
 #pragma warning restore CA2254
     }
 
-    internal void Failure(int id, string reason, Exception error, LogLevel level = LogLevel.Warning)
+    internal void Failure(int id, string reason, Exception error, LogLevel level = LogLevel.Error)
     {
         // No Exception.Message/ToString, file names, paths, URL values or argument values.
         var frames = new StackTrace(error, false).GetFrames() ?? [];

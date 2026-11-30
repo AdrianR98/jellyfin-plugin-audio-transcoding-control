@@ -109,7 +109,8 @@ public sealed class PlaybackInfoActionFilter : IAsyncActionFilter
             {
                 diagnostics.Write(LogLevel.Debug, 2101, "Rule selected; ruleId={RuleId}; ruleName={RuleName}; first-match=true; no-rule-combination=true",
                     selected.Id, PluginDiagnostics.SafeLabel(selected.Name));
-                applied = await PrepareAsync(context, selected, config.Diagnostics, diagnostics).ConfigureAwait(false);
+                applied = await PrepareAsync(context, selected, config, diagnostics).ConfigureAwait(false);
+                if(context.HttpContext.Items.TryGetValue(typeof(TranscodingRule),out var matched)&&matched is TranscodingRule actual)selected=actual;
             }
         }
         catch (OperationCanceledException) when (context.HttpContext.RequestAborted.IsCancellationRequested) { throw; }
@@ -153,8 +154,9 @@ public sealed class PlaybackInfoActionFilter : IAsyncActionFilter
                 preparationMs + Stopwatch.GetElapsedTime(analysisStarted).TotalMilliseconds, applied);
     }
 
-    private async Task<bool> PrepareAsync(ActionExecutingContext context, TranscodingRule rule, DiagnosticOptions options, PluginDiagnostics diagnostics)
+    private async Task<bool> PrepareAsync(ActionExecutingContext context, TranscodingRule rule, PluginConfiguration config, PluginDiagnostics diagnostics)
     {
+        var options=config.Diagnostics;
         bool Skip(string reason)
         {
             diagnostics.Write(LogLevel.Debug, 2201, "Policy skipped; reason={Reason}; ruleId={RuleId}; original-request-retained", reason, rule.Id);
@@ -174,7 +176,6 @@ public sealed class PlaybackInfoActionFilter : IAsyncActionFilter
             Argument<bool>("allowAudioStreamCopy") ?? dto.AllowAudioStreamCopy ?? true, maxChannels, !string.IsNullOrEmpty(TextArgument("liveStreamId") ?? dto.LiveStreamId));
         if (requestedUser.HasValue && requestedUser.Value != Guid.Empty && requestedUser != userId) return Skip("request-user-mismatch");
         if (!enableTranscoding) return Skip("request-transcoding-disabled");
-        if (maxChannels.HasValue && maxChannels < rule.MaxAudioChannels) return Skip("request-channel-cap-below-rule");
         if (!string.IsNullOrEmpty(TextArgument("liveStreamId") ?? dto.LiveStreamId)) return Skip("request-live-stream-unsupported");
         var user = _users.GetUserById(userId);
         diagnostics.Write(LogLevel.Debug, 2200, "Effective native permissions; playback={Playback}; audioTranscode={AudioTranscode}; videoTranscode={VideoTranscode}; remux={Remux}",
@@ -183,7 +184,6 @@ public sealed class PlaybackInfoActionFilter : IAsyncActionFilter
         if (user is null || user.Id != userId) return Skip("user-not-found");
         if (!user.HasPermission(PermissionKind.EnableMediaPlayback)) return Skip("media-playback-denied");
         if (!user.HasPermission(PermissionKind.EnableAudioPlaybackTranscoding)) return Skip("audio-transcoding-denied");
-        if (!_encoder.CanEncodeToAudioCodec("ac3")) return Skip("ac3-encoder-unavailable");
         var itemId = Argument<Guid>("itemId");
         if (!itemId.HasValue || _library.GetItemById<BaseItem>(itemId.Value, user) is not Video video) return Skip("not-accessible-local-video");
         var querySource = TextArgument("mediaSourceId");
@@ -202,7 +202,18 @@ public sealed class PlaybackInfoActionFilter : IAsyncActionFilter
             audioIndex.HasValue, queryAudio.HasValue ? "query" : dto.AudioStreamIndex.HasValue ? "body" : source.DefaultAudioStreamIndex.HasValue ? "native-default" : "single-track-fallback",
             audio?.Index, PluginDiagnostics.Codec(audio?.Codec), audio?.Channels, audioReason);
         if (audio is null) return Skip(audioReason);
-        if (rule.EnableDiagnostics)
+        var selected=RuleEvaluator.Select(context.HttpContext.User,config,decision=>
+        {
+            if(options.DetailedRuleMatching)diagnostics.Write(LogLevel.Trace,2103,"Source-aware rule evaluation; position={Position}; ruleId={RuleId}; reason={Reason}",decision.Position,decision.Rule.Id,decision.Reason);
+        },audio);
+        if(selected is null)return Skip("input-filters-no-matching-rule");
+        rule=selected;context.HttpContext.Items[typeof(TranscodingRule)]=rule;
+        var capability=CodecRegistry.Find(rule.TargetCodec)!;
+        diagnostics.Write(LogLevel.Debug,2213,"Source-aware rule selected; ruleId={RuleId}; sourceProfile={Profile}; channelCount={Channels}; target={Target}; first-match=true",rule.Id,CodecRegistry.SourceProfile(audio),audio.Channels,rule.TargetCodec);
+        if(rule.TargetCodec=="original")return Skip("original-audio-native-behavior-no-atc-limits");
+        if(maxChannels.HasValue&&maxChannels<rule.MaxAudioChannels)return Skip("request-channel-cap-below-rule");
+        if(!CodecRegistry.EncoderAvailable(capability,_encoder))return Skip("target-encoder-unavailable");
+        if (diagnostics.Enabled(LogLevel.Debug))
         {
             var inputVideo = source.MediaStreams.FirstOrDefault(s => s.Type == MediaStreamType.Video);
             diagnostics.Write(LogLevel.Debug, 2300, "Selected audio; index={AudioIndex}; codec={Codec}; channels={Channels}; layout={Layout}; bitrate={Bitrate}; sampleRate={SampleRate}; preserveStereo={PreserveStereo}; preserveCompatible={PreserveCompatible}",
@@ -210,7 +221,7 @@ public sealed class PlaybackInfoActionFilter : IAsyncActionFilter
             diagnostics.Write(LogLevel.Debug, 2301, "Source video; codec={VideoCodec}; width={Width}; height={Height}; range={VideoRange}; dvProfile={DvProfile}; dvLevel={DvLevel}; dvCompatibilityId={DvCompatibilityId}; source-metadata-only=true",
                 PluginDiagnostics.Codec(inputVideo?.Codec), inputVideo?.Width, inputVideo?.Height, inputVideo?.VideoRangeType.ToString(), inputVideo?.DvProfile, inputVideo?.DvLevel, inputVideo?.DvBlSignalCompatibilityId);
         }
-        var forceReencode = !rule.PreserveCompatibleAudio && audio.Codec == "ac3";
+        const bool forceReencode = false;
         var transformStarted = Stopwatch.GetTimestamp();
         diagnostics.Write(LogLevel.Debug, 2399, "Native video streaming profiles; count={Count}; offeredAc3={Ac3Offered}",
             dto.DeviceProfile.TranscodingProfiles?.Count(p => p?.Type == DlnaProfileType.Video),
@@ -219,7 +230,11 @@ public sealed class PlaybackInfoActionFilter : IAsyncActionFilter
         foreach (var path in dto.DeviceProfile.TranscodingProfiles?.Where(p => p is not null && p.Type == DlnaProfileType.Video).Take(8) ?? [])
             diagnostics.Write(LogLevel.Debug, 2398, "Offered video streaming profile; position={Position}; container={Container}; protocol={Protocol}; audio={Audio}; video={Video}; channelLimit={Channels}",
                 ++position, SourceSelection.Container(path.Container), path.Protocol.ToString(), PluginDiagnostics.Codec(path.AudioCodec), PluginDiagnostics.Codec(path.VideoCodec), int.TryParse(path.MaxAudioChannels, out var cap) ? cap : (int?)null);
-        var transformed = Ac3ProfileTransformer.Transform(dto.DeviceProfile, rule, forceReencode, out var profileReason);
+        var effectiveRule=JsonSerializer.Deserialize<TranscodingRule>(JsonSerializer.SerializeToUtf8Bytes(rule))!;
+        effectiveRule.MaxAudioChannels=CodecRegistry.EffectiveChannels(capability,rule.MaxAudioChannels,audio.Channels!.Value);
+        if(effectiveRule.MaxAudioChannels==0)return Skip("no-supported-channel-layout-without-upmix");
+        if(rule.TargetCodec=="mp2")effectiveRule.MaxAudioBitrate=effectiveRule.MaxAudioChannels*128000;
+        var transformed = AudioProfileTransformer.Transform(dto.DeviceProfile, effectiveRule, false, out var profileReason);
         if (options.PerformanceMeasurements && rule.EnableDiagnostics)
             diagnostics.Write(LogLevel.Debug, 2992, "Profile transformation durationMs={DurationMs}", Stopwatch.GetElapsedTime(transformStarted).TotalMilliseconds);
         if (transformed is null) return Skip(profileReason);
@@ -227,14 +242,20 @@ public sealed class PlaybackInfoActionFilter : IAsyncActionFilter
         diagnostics.Write(LogLevel.Debug, 2405, "Negotiation credential verification; verified={Verified}; reason={Reason}; credentialRef={CredentialRef}", credential is not null, credentialReason, PluginDiagnostics.Reference(credential?.Key));
         if (credential is null) return Skip(credentialReason);
         RuleEvaluator.Identity(context.HttpContext.User, out var device, out _);
+        var videoAudioLimits=dto.DeviceProfile.CodecProfiles.Where(p=>p.Type==CodecType.VideoAudio&&(string.IsNullOrEmpty(p.Codec)||CodecRegistry.Contains(p.Codec,rule.TargetCodec))).ToArray();
+        int NativeLimit(ProfileConditionValue field,int fallback)=>videoAudioLimits.SelectMany(p=>p.Conditions).Where(c=>c.Property==field&&c.Condition is ProfileConditionType.Equals or ProfileConditionType.LessThanEqual)
+            .Select(c=>int.TryParse(c.Value,out var n)&&n>0?n:fallback).Append(fallback).Min();
+        var mkvOffer=rule.TargetCodec=="ac3"||dto.DeviceProfile.TranscodingProfiles!.Any(p=>p.Type==DlnaProfileType.Video&&p.Context==EncodingContext.Streaming&&p.Protocol==MediaStreamProtocol.http&&p.Container is "mkv" or "matroska"&&CodecRegistry.Contains(p.AudioCodec,rule.TargetCodec));
+        var nativeMaxChannels=dto.DeviceProfile.TranscodingProfiles!.Where(p=>p.Type==DlnaProfileType.Video&&p.Context==EncodingContext.Streaming&&CodecRegistry.Contains(p.AudioCodec,rule.TargetCodec))
+            .Select(p=>int.TryParse(p.MaxAudioChannels,out var n)&&n>0?n:8).Append(8).Min();
         context.HttpContext.Items[typeof(PreparedPolicy)] = new PreparedPolicy(userId, device, itemId.Value, source.Id, audio.Index, PlaybackPolicySessions.Fingerprint(rule))
-            { CredentialKey = credential.Key, CredentialDevice = credential.Device };
+            { CredentialKey = credential.Key, CredentialDevice = credential.Device,TargetCodec=rule.TargetCodec,MaxChannels=Math.Min(nativeMaxChannels,NativeLimit(ProfileConditionValue.AudioChannels,8)),MaxBitrate=NativeLimit(ProfileConditionValue.AudioBitrate,int.MaxValue),
+                ProgressiveOfferValidated=mkvOffer&&!videoAudioLimits.Any(p=>p.ApplyConditions.Length!=0||p.Conditions.Any(c=>c.Property is not(ProfileConditionValue.AudioChannels or ProfileConditionValue.AudioBitrate))) };
         // Retain an authenticated context even when this track is preserved; later track selection is mutable.
-        if (rule.PreserveStereo && audio.Channels <= 2) return Skip("stereo-preserved");
-        if (rule.PreserveCompatibleAudio && audio.Codec == "ac3" && audio.Channels <= rule.MaxAudioChannels
-            && audio.BitRate is > 0 && audio.BitRate <= rule.MaxAudioBitrate
+        if (rule.LegacyPreserveMonoStereo && audio.Channels <= 2) return Skip("stereo-preserved");
+        if (CodecRegistry.Compatible(rule,audio)
             && !user.HasPermission(PermissionKind.EnableVideoPlaybackTranscoding) && !user.HasPermission(PermissionKind.EnablePlaybackRemuxing))
-            return Skip("compatible-ac3-preserved-context-retained");
+            return Skip("compatible-target-preserved-context-retained");
 
         if (rule.EnableDiagnostics && options.DeviceProfileChanges && diagnostics.Enabled(LogLevel.Debug))
         {
@@ -250,7 +271,6 @@ public sealed class PlaybackInfoActionFilter : IAsyncActionFilter
             rule.Id, rule.TargetCodec, rule.MaxAudioChannels, rule.MaxAudioBitrate);
         // Only narrow native audio-copy permission when the user explicitly requests re-encoding of AC3.
         // Video permissions and all other action arguments remain untouched.
-        if (forceReencode) context.ActionArguments["allowAudioStreamCopy"] = false;
         dto.DeviceProfile = transformed;
         return true;
     }
@@ -288,8 +308,8 @@ public sealed class PlaybackInfoActionFilter : IAsyncActionFilter
             foreach (var track in source.MediaStreams.Where(s => s.Type is MediaStreamType.Audio or MediaStreamType.Video).Take(16))
                 diagnostics.Write(LogLevel.Trace, 2504, "Native source metadata; type={Type}; index={Index}; codec={Codec}; channels={Channels}; bitrate={Bitrate}; metadata-not-encoded-output=true",
                     track.Type.ToString(), track.Index, PluginDiagnostics.Codec(track.Codec), track.Channels, track.BitRate);
-            if (applied && !string.IsNullOrEmpty(source.TranscodingUrl) && (audio != "ac3" || Number("AudioBitrate") > rule.MaxAudioBitrate || Number("TranscodingMaxAudioChannels") > rule.MaxAudioChannels))
-                diagnostics.Write(LogLevel.Warning, 2503, "Native offer differs from intended AC3 policy; ruleId={RuleId}; inspect-client-and-native-constraints; response-not-modified=true", rule.Id);
+            if (applied && !string.IsNullOrEmpty(source.TranscodingUrl) && (audio != rule.TargetCodec || CodecRegistry.Find(rule.TargetCodec)?.QualityMode=="bitrate"&&Number("AudioBitrate")>rule.MaxAudioBitrate || Number("TranscodingMaxAudioChannels") > rule.MaxAudioChannels))
+                diagnostics.Write(LogLevel.Warning, 2503, "Native offer differs from intended audio policy; ruleId={RuleId}; inspect-client-and-native-constraints; response-not-modified=true", rule.Id);
         }
     }
 }

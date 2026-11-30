@@ -153,7 +153,6 @@ public sealed class ProgressiveAudioActionFilter : IAsyncActionFilter
         // In this fallback native EncodingHelper forces video copy. Do not make video capability guesses or expand permission.
         if (user.HasPermission(PermissionKind.EnableVideoPlaybackTranscoding) || Arg<bool>("allowVideoStreamCopy") == false)
         { Skip("progressive-native-video-copy-policy-required"); return; }
-        if (!_encoder.CanEncodeToAudioCodec("ac3")) { Skip("progressive-ac3-encoder-unavailable"); return; }
         if (_library.GetItemById<BaseItem>(proof.Item, user) is not Video video) { Skip("progressive-item-not-accessible-video"); return; }
         var sources = await _sources.GetPlaybackMediaSources(video, user, false, false, context.HttpContext.RequestAborted).ConfigureAwait(false);
         var source = SourceSelection.Resolve(sources, Text("mediaSourceId"), out var sourceReason);
@@ -162,26 +161,33 @@ public sealed class ProgressiveAudioActionFilter : IAsyncActionFilter
         if (!string.Equals(source.Id, proof.Source, StringComparison.OrdinalIgnoreCase)) { Skip("progressive-negotiated-source-mismatch"); return; }
         var audio = SourceSelection.Audio(source, Arg<int>("audioStreamIndex"), out var audioReason);
         if (audio is null) { Skip(audioReason); return; }
+        rule=RuleEvaluator.SelectVerified(userId,proof.Device,config,audio:audio);
+        if(rule is null){Skip("progressive-input-filters-no-matching-rule");return;}
+        var capability=CodecRegistry.Find(rule.TargetCodec)!;
+        if(rule.TargetCodec=="original"){Skip("progressive-original-native-behavior-no-atc-limits");return;}
+        if(proof.TargetCodec!=rule.TargetCodec||!proof.ProgressiveOfferValidated){Skip("progressive-target-requires-fresh-validated-client-offer");return;}
+        if(!capability.Paths.Contains("mkv")){Skip("progressive-target-container-unsupported");return;}
+        if(!CodecRegistry.EncoderAvailable(capability,_encoder)){Skip("progressive-target-encoder-unavailable");return;}
         log.Write(LogLevel.Debug, 3210, "Progressive selected track revalidated; initialIndex={InitialIndex}; currentIndex={CurrentIndex}; changed={Changed}; sourceBound=true; codec={Codec}; channels={Channels}; negotiationRef={NegotiationRef}",
             proof.AudioIndex, audio.Index, proof.AudioIndex != audio.Index, PluginDiagnostics.Codec(audio.Codec), audio.Channels, PlaybackPolicySessions.SessionReference(Text("playSessionId")));
-        if (rule.PreserveStereo && audio.Channels <= 2) { Skip("progressive-stereo-preserved"); return; }
+        if (rule.LegacyPreserveMonoStereo && audio.Channels <= 2) { Skip("progressive-stereo-preserved"); return; }
         var requestedCodecs = Text("audioCodec")?.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
-        if (requestedCodecs is not null && requestedCodecs.Any(c => c is not ("aac" or "ac3")))
+        if (requestedCodecs is not null && requestedCodecs.Any(c => c!="copy"&&!CodecRegistry.InputKeys.Contains(CodecRegistry.NormalizeSource(c))))
         { Skip("progressive-audio-request-not-supported"); return; }
-        var ceiling = Arg<int>("audioBitRate") ?? rule.MaxAudioBitrate;
-        var bitrate = ConfigurationMigration.Bitrates.Where(n => n <= ceiling && n <= rule.MaxAudioBitrate).DefaultIfEmpty(0).Max();
-        var channels = new[] { rule.MaxAudioChannels, audio.Channels!.Value, Arg<int>("audioChannels") ?? 8,
-            Arg<int>("maxAudioChannels") ?? 8, Arg<int>("transcodingMaxAudioChannels") ?? 8 }.Min();
-        if (bitrate == 0 || channels < 1) { Skip("progressive-invalid-or-too-small-audio-limits"); return; }
-        var compatible = audio.Codec == "ac3" && audio.Channels <= channels && audio.BitRate is > 0 && audio.BitRate <= bitrate;
-        var keepCopy = compatible && rule.PreserveCompatibleAudio && user.HasPermission(PermissionKind.EnablePlaybackRemuxing)
+        var ceiling = Math.Min(Arg<int>("audioBitRate")??int.MaxValue,proof.MaxBitrate);
+        if(capability.QualityMode!="bitrate"&&proof.MaxBitrate<int.MaxValue){Skip("progressive-lossless-cannot-guarantee-client-bitrate-cap");return;}
+        var bitrate = capability.QualityMode=="bitrate"?capability.Bitrates.Where(n=>n<=ceiling&&n<=rule.MaxAudioBitrate).DefaultIfEmpty(0).Max():0;
+        var channels=CodecRegistry.EffectiveChannels(capability,rule.MaxAudioChannels,audio.Channels!.Value,proof.MaxChannels,Arg<int>("audioChannels")??8,Arg<int>("maxAudioChannels")??8,Arg<int>("transcodingMaxAudioChannels")??8);
+        if (capability.QualityMode=="bitrate"&&bitrate==0 || channels < 1) { Skip("progressive-invalid-or-too-small-audio-limits"); return; }
+        if(rule.TargetCodec=="mp2"){if(channels*128000>bitrate){Skip("progressive-native-fixed-bitrate-exceeds-ceiling");return;}bitrate=channels*128000;}
+        var compatible = CodecRegistry.Compatible(rule,audio,channels,bitrate);
+        var keepCopy = compatible && user.HasPermission(PermissionKind.EnablePlaybackRemuxing)
             && Arg<bool>("allowAudioStreamCopy") != false && Arg<bool>("enableAutoStreamCopy") != false;
         // All native identity, source, rule and permission checks have already passed. The native
         // helper emits the paired copyts/start_at_zero flags only for a known finite runtime.
         // Never change a client's native timestamp setting when this independent option is off.
         var originalCopyTimestamps = Arg<bool>("copyTimestamps") ?? false;
-        var preserveTimestamps = config.ExperimentalProgressiveMkvTimestampPreservation && !keepCopy && source.RunTimeTicks is > 0;
-        if (preserveTimestamps) context.ActionArguments["copyTimestamps"] = true;
+        var preserveTimestamps = Compatibility.ProgressiveTimestampCompatibility.Apply(context,config.ExperimentalProgressiveMkvTimestampPreservation,keepCopy,source.RunTimeTicks);
         log.Write(LogLevel.Debug, 3222,
             "Experimental progressive MKV timestamp preservation; enabled={Enabled}; eligibleAudioTranscode={AudioTranscode}; runtimeKnown={RuntimeKnown}; originalCopyTimestamps={Original}; effectiveCopyTimestamps={Effective}; requestedNativePreservation={Requested}; negotiationRef={NegotiationRef}; nativeCacheKeyUnchanged=true; freshPlaybackSessionRequiredAfterToggle=true; audioPolicyAndStartTicksUnchanged=true; clientTimelineNotVerified=true",
             config.ExperimentalProgressiveMkvTimestampPreservation, !keepCopy, source.RunTimeTicks is > 0, originalCopyTimestamps,
@@ -211,16 +217,17 @@ public sealed class ProgressiveAudioActionFilter : IAsyncActionFilter
             }
             catch (Exception error) { log.Failure(3229, "timeline-observation-failed-policy-unchanged", error); }
         }
-        log.Write(LogLevel.Debug, 3200, "Negotiated MKV audio policy; sourceCodec={SourceCodec}; sourceChannels={SourceChannels}; requestedCodec={Requested}; target=ac3; channels={Channels}; bitrate={Bitrate}; preserveCopy={PreserveCopy}; remuxPermission={Remux}; nativeVideoTranscodePermission=false; videoArgumentsUnchanged=true; ruleId={RuleId}",
-            PluginDiagnostics.Codec(audio.Codec), audio.Channels, PluginDiagnostics.Codec(Text("audioCodec")), channels, bitrate, keepCopy,
+        log.Write(LogLevel.Debug, 3200, "Negotiated MKV audio policy; sourceCodec={SourceCodec}; sourceChannels={SourceChannels}; requestedCodec={Requested}; target={Target}; channels={Channels}; bitrate={Bitrate}; preserveCopy={PreserveCopy}; remuxPermission={Remux}; nativeVideoTranscodePermission=false; videoArgumentsUnchanged=true; ruleId={RuleId}",
+            PluginDiagnostics.Codec(audio.Codec), audio.Channels, PluginDiagnostics.Codec(Text("audioCodec")), rule.TargetCodec,channels, bitrate, keepCopy,
             user.HasPermission(PermissionKind.EnablePlaybackRemuxing), rule.Id);
         // All checks precede the request-local writes. Native authorization/encoder/muxer remain responsible for execution.
-        context.ActionArguments["audioCodec"] = "ac3";
-        context.ActionArguments["audioBitRate"] = bitrate;
+        context.ActionArguments["audioCodec"] = rule.TargetCodec;
+        if(capability.QualityMode=="bitrate")context.ActionArguments["audioBitRate"] = bitrate;
+        context.ActionArguments["enableAudioVbrEncoding"] = false;
         context.ActionArguments["audioChannels"] = channels;
         context.ActionArguments["maxAudioChannels"] = channels;
         context.ActionArguments["transcodingMaxAudioChannels"] = channels;
         if (!keepCopy) context.ActionArguments["allowAudioStreamCopy"] = false;
-        log.Write(LogLevel.Information, 3202, "ATC applied to negotiated progressive MKV; target=ac3; channels={Channels}; bitrate={Bitrate}; encoderOutputNotYetObserved=true", channels, bitrate);
+        log.Write(LogLevel.Information, 3202, "ATC applied to negotiated progressive MKV; target={Target}; channels={Channels}; bitrate={Bitrate}; encoderOutputNotYetObserved=true",rule.TargetCodec, channels, bitrate);
     }
 }

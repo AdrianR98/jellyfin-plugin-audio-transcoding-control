@@ -35,7 +35,7 @@ internal static class SourceSelection
         var audio = candidates[0];
         if (audio.IsExternal) reason = "audio-track-external";
         else if (audio.Channels is not (>= 1 and <= 8)) reason = "audio-channel-layout-unsupported";
-        else if (audio.Codec is not ("ac3" or "aac" or "eac3" or "truehd" or "dts" or "dca")) reason = "audio-codec-unsupported";
+        else if (!CodecRegistry.InputKeys.Contains(CodecRegistry.NormalizeSource(audio.Codec))) reason = "audio-codec-unsupported";
         return reason == "audio-resolved" ? audio : null;
     }
 

@@ -97,7 +97,7 @@ internal sealed class HostFixture
         var sources = Stub<IMediaSourceManager>((m, a) => m.Name == "GetPlaybackMediaSources"
             ? ThrowOnMetadata ? throw new InvalidOperationException("sentinel-token-never-log private-path") : Task.FromResult<IReadOnlyList<MediaSourceInfo>>([Source])
             : throw new NotSupportedException(m.Name));
-        var encoder = Stub<IMediaEncoder>((m, a) => m.Name.StartsWith("Can", StringComparison.Ordinal) ? EncoderAvailable : throw new NotSupportedException(m.Name));
+        var encoder = Stub<IMediaEncoder>((m, a) => m.Name.StartsWith("Can", StringComparison.Ordinal)||m.Name=="SupportsEncoder" ? EncoderAvailable : m.Name=="get_EncoderPath"?"synthetic-native-encoder-not-present":throw new NotSupportedException(m.Name));
         var config = Stub<IServerConfigurationManager>((m, a) => m.Name == "get_Configuration" ? new ServerConfiguration() : throw new NotSupportedException(m.Name));
         var network = Stub<INetworkManager>((m, a) => m.Name == "IsInLocalNetwork" ? true : throw new NotSupportedException(m.Name));
         var devices = Stub<IDeviceManager>((m, a) => m.Name switch

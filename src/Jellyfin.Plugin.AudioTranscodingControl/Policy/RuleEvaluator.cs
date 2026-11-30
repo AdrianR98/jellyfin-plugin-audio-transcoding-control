@@ -2,6 +2,7 @@
 using System.Security.Claims;
 using Jellyfin.Api.Constants;
 using Jellyfin.Plugin.AudioTranscodingControl.Configuration;
+using MediaBrowser.Model.Entities;
 
 namespace Jellyfin.Plugin.AudioTranscodingControl.Policy;
 
@@ -21,13 +22,13 @@ internal static class RuleEvaluator
         return true;
     }
 
-    internal static TranscodingRule? Select(ClaimsPrincipal principal, PluginConfiguration config, Action<RuleDecision>? observe = null)
+    internal static TranscodingRule? Select(ClaimsPrincipal principal, PluginConfiguration config, Action<RuleDecision>? observe = null, MediaStream? audio = null)
     {
-        return Identity(principal, out var device, out var user) ? SelectVerified(user, device, config, observe) : null;
+        return Identity(principal, out var device, out var user) ? SelectVerified(user, device, config, observe, audio) : null;
     }
 
     // Call only after verifying the native credential association to a retained negotiation device.
-    internal static TranscodingRule? SelectVerified(Guid user, string device, PluginConfiguration config, Action<RuleDecision>? observe = null)
+    internal static TranscodingRule? SelectVerified(Guid user, string device, PluginConfiguration config, Action<RuleDecision>? observe = null, MediaStream? audio = null)
     {
         if (!config.IsEnabled || config.SchemaVersion != ConfigurationMigration.CurrentSchema || user == Guid.Empty || string.IsNullOrWhiteSpace(device)) return null;
         if (config.Rules is null || config.Rules.Length > 64) return null;
@@ -39,7 +40,7 @@ internal static class RuleEvaluator
             var error = ConfigurationMigration.RuleError(rule);
             var deviceMatch = error is null && (rule.AllDevices || rule.DeviceIds.Contains(device, StringComparer.Ordinal));
             var userMatch = error is null && (rule.AllUsers || rule.UserIds.Contains(user));
-            var reason = !rule.IsEnabled ? "disabled" : error ?? (duplicates.Contains(rule.Id) ? "duplicate-rule-id" : !deviceMatch ? "device-mismatch" : !userMatch ? "user-mismatch" : "matched");
+            var reason = !rule.IsEnabled ? "disabled" : error ?? (duplicates.Contains(rule.Id) ? "duplicate-rule-id" : !deviceMatch ? "device-mismatch" : !userMatch ? "user-mismatch" : audio is not null&&!CodecRegistry.InputMatches(rule,audio)?"input-filter-mismatch":"matched");
             observe?.Invoke(new(index, rule, deviceMatch, userMatch, reason));
             if (reason == "matched") return rule;
         }
