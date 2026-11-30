@@ -210,7 +210,18 @@ public sealed class PlaybackInfoActionFilter : IAsyncActionFilter
         rule=selected;context.HttpContext.Items[typeof(TranscodingRule)]=rule;
         var capability=CodecRegistry.Find(rule.TargetCodec)!;
         diagnostics.Write(LogLevel.Debug,2213,"Source-aware rule selected; ruleId={RuleId}; sourceProfile={Profile}; channelCount={Channels}; target={Target}; first-match=true",rule.Id,CodecRegistry.SourceProfile(audio),audio.Channels,rule.TargetCodec);
-        if(rule.TargetCodec=="original")return Skip("original-audio-native-behavior-no-atc-limits");
+        if(rule.TargetCodec=="original")
+        {
+            // Preserve an authenticated, original-offer context for a later legitimate track change.
+            // The original-audio rule itself never changes the native profile or imposes limits.
+            if(AudioProfileTransformer.Transform(dto.DeviceProfile,rule) is null)return Skip("original-audio-profile-not-verifiable");
+            var originalCredential=PlaybackCredential.Resolve(context.HttpContext.User,_devices,out var originalReason);
+            if(originalCredential is null)return Skip(originalReason);
+            RuleEvaluator.Identity(context.HttpContext.User,out var originalDevice,out _);
+            context.HttpContext.Items[typeof(PreparedPolicy)]=new PreparedPolicy(userId,originalDevice,itemId.Value,source.Id,audio.Index,PlaybackPolicySessions.Fingerprint(rule))
+                {CredentialKey=originalCredential.Key,CredentialDevice=originalCredential.Device,TargetCodec="original",ProgressiveOfferValidated=false,ClientOffers=CodecRegistry.VerifiedMkvOffers(dto.DeviceProfile)};
+            return Skip("original-audio-native-behavior-context-retained-no-atc-limits");
+        }
         if(maxChannels.HasValue&&maxChannels<rule.MaxAudioChannels)return Skip("request-channel-cap-below-rule");
         if(!CodecRegistry.EncoderAvailable(capability,_encoder))return Skip("target-encoder-unavailable");
         if (diagnostics.Enabled(LogLevel.Debug))
@@ -223,15 +234,16 @@ public sealed class PlaybackInfoActionFilter : IAsyncActionFilter
         }
         const bool forceReencode = false;
         var transformStarted = Stopwatch.GetTimestamp();
-        diagnostics.Write(LogLevel.Debug, 2399, "Native video streaming profiles; count={Count}; offeredAc3={Ac3Offered}",
+        diagnostics.Write(LogLevel.Debug, 2399, "Native video streaming profiles; count={Count}; offeredTarget={TargetOffered}",
             dto.DeviceProfile.TranscodingProfiles?.Count(p => p?.Type == DlnaProfileType.Video),
-            dto.DeviceProfile.TranscodingProfiles?.Any(p => p?.AudioCodec?.Split(',').Any(c => c.Trim().Equals("ac3", StringComparison.OrdinalIgnoreCase)) == true));
+            dto.DeviceProfile.TranscodingProfiles?.Any(p => p?.AudioCodec?.Split(',').Any(c => c.Trim().Equals(rule.TargetCodec, StringComparison.OrdinalIgnoreCase)) == true));
         var position = 0;
         foreach (var path in dto.DeviceProfile.TranscodingProfiles?.Where(p => p is not null && p.Type == DlnaProfileType.Video).Take(8) ?? [])
             diagnostics.Write(LogLevel.Debug, 2398, "Offered video streaming profile; position={Position}; container={Container}; protocol={Protocol}; audio={Audio}; video={Video}; channelLimit={Channels}",
                 ++position, SourceSelection.Container(path.Container), path.Protocol.ToString(), PluginDiagnostics.Codec(path.AudioCodec), PluginDiagnostics.Codec(path.VideoCodec), int.TryParse(path.MaxAudioChannels, out var cap) ? cap : (int?)null);
         var effectiveRule=JsonSerializer.Deserialize<TranscodingRule>(JsonSerializer.SerializeToUtf8Bytes(rule))!;
         effectiveRule.MaxAudioChannels=CodecRegistry.EffectiveChannels(capability,rule.MaxAudioChannels,audio.Channels!.Value);
+        if(CodecRegistry.Compatible(rule,audio))effectiveRule.MaxAudioChannels=rule.MaxAudioChannels; // Existing compatible 3/4/5/7-channel bitstreams need no encoder layout conversion.
         if(effectiveRule.MaxAudioChannels==0)return Skip("no-supported-channel-layout-without-upmix");
         if(rule.TargetCodec=="mp2")effectiveRule.MaxAudioBitrate=effectiveRule.MaxAudioChannels*128000;
         var transformed = AudioProfileTransformer.Transform(dto.DeviceProfile, effectiveRule, false, out var profileReason);
@@ -250,9 +262,12 @@ public sealed class PlaybackInfoActionFilter : IAsyncActionFilter
             .Select(p=>int.TryParse(p.MaxAudioChannels,out var n)&&n>0?n:8).Append(8).Min();
         context.HttpContext.Items[typeof(PreparedPolicy)] = new PreparedPolicy(userId, device, itemId.Value, source.Id, audio.Index, PlaybackPolicySessions.Fingerprint(rule))
             { CredentialKey = credential.Key, CredentialDevice = credential.Device,TargetCodec=rule.TargetCodec,MaxChannels=Math.Min(nativeMaxChannels,NativeLimit(ProfileConditionValue.AudioChannels,8)),MaxBitrate=NativeLimit(ProfileConditionValue.AudioBitrate,int.MaxValue),
-                ProgressiveOfferValidated=mkvOffer&&!videoAudioLimits.Any(p=>p.ApplyConditions.Length!=0||p.Conditions.Any(c=>c.Property is not(ProfileConditionValue.AudioChannels or ProfileConditionValue.AudioBitrate))) };
+                ProgressiveOfferValidated=mkvOffer&&!videoAudioLimits.Any(p=>p.ApplyConditions.Length!=0||p.Conditions.Any(c=>c.Property is not(ProfileConditionValue.AudioChannels or ProfileConditionValue.AudioBitrate))),ClientOffers=CodecRegistry.VerifiedMkvOffers(dto.DeviceProfile) };
         // Retain an authenticated context even when this track is preserved; later track selection is mutable.
         if (rule.LegacyPreserveMonoStereo && audio.Channels <= 2) return Skip("stereo-preserved");
+        var nativeCopyAllowed=CodecRegistry.Compatible(rule,audio)&&user.HasPermission(PermissionKind.EnablePlaybackRemuxing)&&(Argument<bool>("allowAudioStreamCopy")??dto.AllowAudioStreamCopy)!=false;
+        if(CodecRegistry.NormalizeSource(audio.Codec)==rule.TargetCodec&&CodecRegistry.SameCodecRequiresNativeCopy(rule.TargetCodec)&&!nativeCopyAllowed)
+            return Skip("native-same-codec-reencoding-unsupported-context-retained");
         if (CodecRegistry.Compatible(rule,audio)
             && !user.HasPermission(PermissionKind.EnableVideoPlaybackTranscoding) && !user.HasPermission(PermissionKind.EnablePlaybackRemuxing))
             return Skip("compatible-target-preserved-context-retained");
@@ -262,14 +277,14 @@ public sealed class PlaybackInfoActionFilter : IAsyncActionFilter
             var videoConstraintsSame = JsonSerializer.Serialize(dto.DeviceProfile.CodecProfiles.Where(p => p.Type == CodecType.Video))
                 == JsonSerializer.Serialize(transformed.CodecProfiles.Where(p => p.Type == CodecType.Video));
             var videoOffersSame = dto.DeviceProfile.TranscodingProfiles!.Select(p => p.VideoCodec).SequenceEqual(transformed.TranscodingProfiles.Select(p => p.VideoCodec));
-            diagnostics.Write(LogLevel.Debug, 2400, "Profile change; directProfilesBefore={Before}; directProfilesAfter={After}; addedAc3Guard=true; target={Target}; maxChannels={MaxChannels}; maxBitrate={MaxBitrate}; videoConstraintsUnchanged={VideoConstraints}; videoOffersUnchanged={VideoOffers}; forceAudioReencode={ForceAudioReencode}",
+            diagnostics.Write(LogLevel.Debug, 2400, "Profile change; directProfilesBefore={Before}; directProfilesAfter={After}; addedTargetGuard=true; target={Target}; maxChannels={MaxChannels}; maxBitrate={MaxBitrate}; videoConstraintsUnchanged={VideoConstraints}; videoOffersUnchanged={VideoOffers}; forceAudioReencode={ForceAudioReencode}",
                 dto.DeviceProfile.DirectPlayProfiles.Length, transformed.DirectPlayProfiles.Length, rule.TargetCodec, rule.MaxAudioChannels, rule.MaxAudioBitrate, videoConstraintsSame, videoOffersSame, forceReencode);
             if (diagnostics.Enabled(LogLevel.Trace))
                 diagnostics.Write(LogLevel.Trace, 2401, "Sanitized profiles; before={Before}; after={After}", JsonSerializer.Serialize(PluginDiagnostics.Profile(dto.DeviceProfile)), JsonSerializer.Serialize(PluginDiagnostics.Profile(transformed)));
         }
         diagnostics.Write(LogLevel.Information, 2402, "ATC applied; ruleId={RuleId}; offeredTarget={Target}; maxChannels={MaxChannels}; maxBitrate={MaxBitrate}; actualEncoder=not-yet-observed",
             rule.Id, rule.TargetCodec, rule.MaxAudioChannels, rule.MaxAudioBitrate);
-        // Only narrow native audio-copy permission when the user explicitly requests re-encoding of AC3.
+        // Replace only the request-local audio profile; compatible copy remains preferred.
         // Video permissions and all other action arguments remain untouched.
         dto.DeviceProfile = transformed;
         return true;

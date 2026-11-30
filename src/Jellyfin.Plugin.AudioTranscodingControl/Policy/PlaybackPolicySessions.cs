@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.WebUtilities;
 
 namespace Jellyfin.Plugin.AudioTranscodingControl.Policy;
 
+internal sealed record VerifiedAudioOffer(string Codec,int MaxChannels,int MaxBitrate,bool ProgressiveAllowed);
 internal sealed record PreparedPolicy(Guid User, string Device, Guid Item, string Source, int AudioIndex, string Fingerprint)
 {
     internal string? OfferedDevice { get; init; }
@@ -18,6 +19,7 @@ internal sealed record PreparedPolicy(Guid User, string Device, Guid Item, strin
     internal int MaxChannels { get; init; } = 6;
     internal int MaxBitrate { get; init; } = 640000;
     internal bool ProgressiveOfferValidated { get; init; } = true;
+    internal VerifiedAudioOffer[] ClientOffers { get; init; } = [];
 
     // This is the native response's transport field, never a replacement authentication identity.
     // Parse once with ASP.NET query semantics, including '+' and percent escapes. Do not normalize opaque IDs.

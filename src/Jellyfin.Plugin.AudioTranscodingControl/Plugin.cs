@@ -11,7 +11,7 @@ using Jellyfin.Plugin.AudioTranscodingControl.Diagnostics;
 
 namespace Jellyfin.Plugin.AudioTranscodingControl;
 
-/// <summary>The opt-in AC3 prototype plugin entry point.</summary>
+/// <summary>The opt-in multi-codec audio policy plugin entry point.</summary>
 public sealed class Plugin : BasePlugin<PluginConfiguration>, IHasWebPages
 {
     private readonly ILogger<Plugin> _logger;
@@ -40,7 +40,7 @@ public sealed class Plugin : BasePlugin<PluginConfiguration>, IHasWebPages
     public override Guid Id => new("c48a5098-04e0-4de5-a46c-8adae788f91b");
 
     /// <inheritdoc />
-    public override string Description => "Ordered AC3 policies and sanitized diagnostics. Optional experimental progressive MKV timestamp preservation is disabled by default; Fire TV validation remains pending.";
+    public override string Description => "Ordered manual audio policies and sanitized diagnostics. Optional experimental progressive MKV timestamp preservation is disabled by default; Fire TV validation remains pending.";
 
     /// <inheritdoc />
     public IEnumerable<PluginPageInfo> GetPages() => [new()

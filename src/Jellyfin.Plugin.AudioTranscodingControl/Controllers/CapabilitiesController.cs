@@ -16,5 +16,5 @@ public sealed class CapabilitiesController(IMediaEncoder encoder):ControllerBase
     /// <summary>Returns codec limits, supported native paths and encoder availability.</summary>
     /// <returns>A sanitized registry snapshot without playback or identity data.</returns>
     [HttpGet]
-    public IActionResult Get()=>new JsonResult(new { Schema=ConfigurationMigration.CurrentSchema, Codecs=CodecRegistry.All.Select(c=>new { Capability=c, Available=c.UnsupportedReason is null&&CodecRegistry.EncoderAvailable(c,encoder) }).ToArray(),InputCodecs=CodecRegistry.InputKeys },new JsonSerializerOptions(JsonSerializerDefaults.Web));
+    public IActionResult Get()=>new JsonResult(new { Schema=ConfigurationMigration.CurrentSchema, Codecs=CodecRegistry.All.Select(c=>new { Capability=c, BitratesByChannel=c.Channels.ToDictionary(n=>n.ToString(System.Globalization.CultureInfo.InvariantCulture),n=>CodecRegistry.AllowedBitrates(c,n)), Available=c.UnsupportedReason is null&&CodecRegistry.EncoderAvailable(c,encoder),SameCodecRequiresNativeCopy=CodecRegistry.SameCodecRequiresNativeCopy(c.Id) }).ToArray(),InputCodecs=CodecRegistry.InputKeys },new JsonSerializerOptions(JsonSerializerDefaults.Web));
 }

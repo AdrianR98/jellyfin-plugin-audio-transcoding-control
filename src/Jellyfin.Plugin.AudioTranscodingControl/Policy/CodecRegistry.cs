@@ -25,7 +25,7 @@ internal static class CodecRegistry
         new("opus","Opus","libopus",[1,2,6,8],GenericBitrates,"bitrate",["mkv","hls-fmp4"]),
         new("mp3","MP3","libmp3lame",[1,2],[32000,40000,48000,56000,64000,80000,96000,112000,128000,160000,192000,224000,256000],"bitrate",["mkv","hls-ts","hls-fmp4"]),
         new("flac","FLAC (lossless)","flac",[1,2,6,8],[],"lossless",["mkv","hls-fmp4"]),
-        new("alac","ALAC (lossless)","alac",[1,2,6,8],[],"lossless",["mkv","hls-fmp4"]),
+        new("alac","ALAC (lossless, mono/stereo)","alac",[1,2],[],"lossless",["mkv","hls-fmp4"]),
         new("pcm_s16le","PCM 16-bit","pcm_s16le",[1,2,6,8],[],"uncompressed",["mkv"]),
         new("pcm_s24le","PCM 24-bit","pcm_s24le",[1,2,6,8],[],"uncompressed",["mkv"]),
         new("vorbis","Vorbis","libvorbis",[1,2,6,8],GenericBitrates,"bitrate",["mkv"]),
@@ -54,16 +54,38 @@ internal static class CodecRegistry
         if(r.TargetCodec=="original") { if(r.MaxAudioChannels!=0||r.MaxAudioBitrate!=0)return "original-must-not-have-audio-limits"; }
         else {
             if(!codec.Channels.Contains(r.MaxAudioChannels))return "unsupported-codec-channels";
-            if(codec.QualityMode=="bitrate" ? !codec.Bitrates.Contains(r.MaxAudioBitrate) : r.MaxAudioBitrate!=0)return "unsupported-codec-bitrate";
+            if(codec.QualityMode=="bitrate" ? !AllowedBitrates(codec,r.MaxAudioChannels).Contains(r.MaxAudioBitrate) : r.MaxAudioBitrate!=0)return "unsupported-codec-bitrate";
             if(r.TargetCodec=="mp2"&&r.MaxAudioBitrate!=r.MaxAudioChannels*128000)return "mp2-requires-native-fixed-bitrate";
         }
         if(r.InputCodecs is null||r.InputChannels is null||r.InputCodecs.Length>InputKeys.Length||r.InputChannels.Length>8||r.InputCodecs.Any(c=>!InputKeys.Contains(c))||r.InputChannels.Any(c=>c is <1 or >8))return "invalid-input-filter";
         if(r.IsEnabled&&(!r.AllInputCodecs&&r.InputCodecs.Length==0||!r.AllInputChannels&&r.InputChannels.Length==0))return "empty-explicit-input-filter";
         return null;
     }
+    internal static int[] AllowedBitrates(AudioCodecCapability c,int channels) => c.Bitrates.Where(b=>b>=(c.Id=="ac3"&&channels==6?64000:c.Id=="vorbis"?channels switch {1=>32000,2=>48000,6=>96000,8=>256000,_=>int.MaxValue}:0)&&(c.Id!="mp2"||b==channels*128000)).ToArray();
     internal static bool SupportsPath(AudioCodecCapability c, TranscodingProfile path) => c.Paths.Contains(path.Protocol==MediaStreamProtocol.http&&path.Container is "mkv" or "matroska"?"mkv":path.Protocol==MediaStreamProtocol.hls&&path.Container=="ts"?"hls-ts":path.Protocol==MediaStreamProtocol.hls&&path.Container=="mp4"?"hls-fmp4":"unsupported");
     internal static bool Contains(string? list,string codec) => list?.Split(',',StringSplitOptions.TrimEntries|StringSplitOptions.RemoveEmptyEntries).Contains(codec,StringComparer.OrdinalIgnoreCase)==true;
     internal static int EffectiveChannels(AudioCodecCapability codec, params int[] limits) => codec.Channels.Where(n=>n<=limits.Min()).DefaultIfEmpty(0).Max();
+    // StreamingHelpers.GetStreamingState excludes lossless and validator-omitted encoders
+    // when input/output codecs are identical and audio copy is unavailable. Never trigger its null codec.
+    internal static bool SameCodecRequiresNativeCopy(string codec)=>codec is "eac3" or "flac" or "alac" or "vorbis" or "pcm_s16le" or "pcm_s24le" or "mp2";
+    internal static VerifiedAudioOffer[] VerifiedMkvOffers(DeviceProfile original)
+    {
+        var result=new List<VerifiedAudioOffer>();
+        foreach(var codec in All.Where(c=>c.UnsupportedReason is null&&c.Paths.Contains("mkv")))
+        {
+            // AC3 retains the already proven Android-TV HLS-negotiation/MKV-request seam.
+            // Other codecs require an explicit original MKV transcoding offer, never a display name.
+            var paths=original.TranscodingProfiles.Where(p=>p.Type==DlnaProfileType.Video&&p.Context==EncodingContext.Streaming&&Contains(p.AudioCodec,codec.Id)&&
+                (codec.Id=="ac3"&&SupportsPath(codec,p)||p.Protocol==MediaStreamProtocol.http&&p.Container is "mkv" or "matroska")).ToArray();
+            if(paths.Length==0)continue;
+            var guards=original.CodecProfiles.Where(p=>p.Type==CodecType.VideoAudio&&(string.IsNullOrEmpty(p.Codec)||Contains(p.Codec,codec.Id))).ToArray();
+            int Limit(ProfileConditionValue field,int fallback)=>guards.SelectMany(g=>g.Conditions).Where(c=>c.Property==field&&c.Condition is ProfileConditionType.Equals or ProfileConditionType.LessThanEqual).Select(c=>int.TryParse(c.Value,out var n)&&n>0?n:fallback).Append(fallback).Min();
+            var channels=paths.Select(p=>int.TryParse(p.MaxAudioChannels,out var n)&&n>0?n:8).Append(8).Min();
+            var safe=paths.All(p=>p.Conditions.Length==0)&&guards.All(p=>string.IsNullOrEmpty(p.Container)&&string.IsNullOrEmpty(p.SubContainer)&&p.ApplyConditions.Length==0&&p.Conditions.All(c=>c.Property is ProfileConditionValue.AudioChannels or ProfileConditionValue.AudioBitrate&&c.Condition is ProfileConditionType.Equals or ProfileConditionType.LessThanEqual));
+            result.Add(new(codec.Id,Math.Min(channels,Limit(ProfileConditionValue.AudioChannels,8)),Limit(ProfileConditionValue.AudioBitrate,int.MaxValue),safe));
+        }
+        return result.ToArray();
+    }
     internal static bool Compatible(TranscodingRule rule, MediaStream audio, int? channelLimit=null, int? bitrateLimit=null) => NormalizeSource(audio.Codec)==rule.TargetCodec && audio.Channels>0 && audio.Channels<= (channelLimit??rule.MaxAudioChannels)
         && (Find(rule.TargetCodec)?.QualityMode!="bitrate" || audio.BitRate is >0 && audio.BitRate<=(bitrateLimit??rule.MaxAudioBitrate));
 

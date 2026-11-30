@@ -311,7 +311,7 @@ public sealed class RealDevicePolicyTests
         fixture.User.SetPermission(PermissionKind.EnableAudioPlaybackTranscoding, true); enabled = false; Assert.Equal("aac", (await Stream(2))["audioCodec"]);
     }
 
-    private static async Task Run(IServiceProvider services, HostFixture fixture, Dictionary<string, object?> args, QueryString? rawQuery = null)
+    internal static async Task Run(IServiceProvider services, HostFixture fixture, Dictionary<string, object?> args, QueryString? rawQuery = null)
     {
         var http = new DefaultHttpContext { User = fixture.Principal() }; http.Request.Method = "GET";
         http.Request.QueryString = rawQuery ?? (args.TryGetValue("deviceId", out var device) && device is string id ? QueryString.Create("DeviceId", id) : QueryString.Empty);

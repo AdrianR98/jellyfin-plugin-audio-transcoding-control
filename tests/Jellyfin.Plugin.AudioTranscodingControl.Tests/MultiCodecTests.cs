@@ -9,6 +9,9 @@ using MediaBrowser.Model.Dlna;
 using MediaBrowser.Model.Entities;
 using Microsoft.Extensions.Logging;
 using Xunit;
+using Microsoft.Extensions.DependencyInjection;
+using Jellyfin.Database.Implementations.Enums;
+using Jellyfin.Data;
 namespace Jellyfin.Plugin.AudioTranscodingControl.Tests;
 
 public sealed class MultiCodecTests
@@ -24,7 +27,7 @@ public sealed class MultiCodecTests
             foreach(var ch in codec.Channels.DefaultIfEmpty(0))foreach(var rate in codec.Bitrates.DefaultIfEmpty(0))
             {
                 var r=Rule(codec,ch,rate);var error=ConfigurationMigration.RuleError(r);
-                if(codec.Id=="mp2"&&rate!=ch*128000)Assert.Equal("mp2-requires-native-fixed-bitrate",error);else Assert.Null(error);
+                if(!CodecRegistry.AllowedBitrates(codec,ch).Contains(rate)&&codec.QualityMode=="bitrate")Assert.NotNull(error);else Assert.Null(error);
             }
             var invalid=Rule(codec);invalid.MaxAudioChannels=99;Assert.NotNull(ConfigurationMigration.RuleError(invalid));
             invalid=Rule(codec);invalid.QualityMode="automatic";Assert.NotNull(ConfigurationMigration.RuleError(invalid));
@@ -74,7 +77,7 @@ public sealed class MultiCodecTests
     [Theory][InlineData("eac3")][InlineData("aac")][InlineData("opus")][InlineData("mp3")][InlineData("flac")][InlineData("alac")]
     public async Task NativePlaybackInfoUsesManuallyChosenOfferedTarget(string codec)
     {
-        var fixture=new HostFixture("dts",8);var rule=Rule(CodecRegistry.Find(codec)!,codec=="mp3"?2:6);
+        var fixture=new HostFixture("dts",8);var rule=Rule(CodecRegistry.Find(codec)!,codec is "mp3" or "alac"?2:6);
         using var server=PlaybackInfoIntegrationTests.CreateServer(fixture,c=>{c.Ac3Rule=new();c.SchemaVersion=3;c.Rules=[rule];});
         var request=PlaybackInfoIntegrationTests.Request(fixture);request.DeviceProfile!.TranscodingProfiles[1].AudioCodec+=",alac";
         var response=await PlaybackInfoIntegrationTests.Playback(server,fixture,request);Assert.Contains("AudioCodec="+codec,response.MediaSources[0].TranscodingUrl);
@@ -90,6 +93,41 @@ public sealed class MultiCodecTests
         var logger=new Recorder();var off=new PluginDiagnostics(logger,DiagnosticOptions.FromSwitch(false),"synthetic");off.Write(LogLevel.Information,1,"optional");off.Write(LogLevel.Trace,2,"optional");Assert.Empty(logger.Messages);off.Failure(3,"real-failure",new InvalidOperationException("never-log-this-secret"));Assert.Single(logger.Messages);Assert.DoesNotContain("never-log-this-secret",logger.Messages[0]);
         var on=new PluginDiagnostics(logger,DiagnosticOptions.FromSwitch(true),"synthetic");on.Write(LogLevel.Trace,4,"trace-detail");Assert.Contains("Trace",logger.Messages.Last());
     }
+    private static void AddMkvOffer(DeviceProfile profile,string codecs)=>profile.TranscodingProfiles=[..profile.TranscodingProfiles,new(){Type=DlnaProfileType.Video,Context=EncodingContext.Streaming,Protocol=Jellyfin.Data.Enums.MediaStreamProtocol.http,Container="mkv",VideoCodec="hevc",AudioCodec=codecs,MaxAudioChannels="8"}];
+    private static Dictionary<string,object?> Args(HostFixture f,string session,int index=1)=>new(){["itemId"]=f.Video.Id,["mediaSourceId"]=f.Source.Id,["container"]="mkv",["playSessionId"]=session,["audioStreamIndex"]=index,["audioCodec"]="aac",["audioBitRate"]=768000,["audioChannels"]=8,["allowVideoStreamCopy"]=true,["allowAudioStreamCopy"]=true,["videoCodec"]="hevc"};
+    [Theory][InlineData(true)][InlineData(false)]
+    public async Task TrackChangesCanSelectAnotherExplicitlyVerifiedCodecButNeverAnUnofferedOne(bool offered)
+    {
+        var fixture=new HostFixture();fixture.User.SetPermission(PermissionKind.EnableVideoPlaybackTranscoding,false);fixture.User.SetPermission(PermissionKind.EnablePlaybackRemuxing,false);
+        fixture.Source.MediaStreams=[..fixture.Source.MediaStreams,new(){Index=2,Type=MediaStreamType.Audio,Codec="truehd",Channels=6,BitRate=1000000}];
+        var first=Rule(CodecRegistry.Find("original")!);first.AllInputCodecs=false;first.InputCodecs=["eac3"];
+        var next=Rule(CodecRegistry.Find("opus")!,6);next.AllInputCodecs=false;next.InputCodecs=["truehd"];
+        using var server=PlaybackInfoIntegrationTests.CreateServer(fixture,c=>{c.Ac3Rule=new();c.SchemaVersion=3;c.Rules=[first,next];});
+        var request=PlaybackInfoIntegrationTests.Request(fixture);if(offered)AddMkvOffer(request.DeviceProfile!,"ac3,opus");
+        var info=await PlaybackInfoIntegrationTests.Playback(server,fixture,request);using var scope=server.Services.CreateScope();
+        var args=Args(fixture,info.PlaySessionId!,2);await RealDevicePolicyTests.Run(scope.ServiceProvider,fixture,args);
+        Assert.Equal(offered?"opus":"aac",args["audioCodec"]);Assert.Equal("hevc",args["videoCodec"]);
+    }
+    [Theory][InlineData("eac3")][InlineData("flac")][InlineData("alac")][InlineData("vorbis")][InlineData("pcm_s24le")][InlineData("mp2")]
+    public async Task NativeSameCodecReencodeBugSafelyRetainsOriginalProgressiveRequest(string codec)
+    {
+        var fixture=new HostFixture(codec,codec is "mp2" or "alac"?2:6);fixture.User.SetPermission(PermissionKind.EnableVideoPlaybackTranscoding,false);fixture.User.SetPermission(PermissionKind.EnablePlaybackRemuxing,false);
+        var rule=Rule(CodecRegistry.Find(codec)!,codec is "mp2" or "alac"?2:6);
+        using var server=PlaybackInfoIntegrationTests.CreateServer(fixture,c=>{c.Ac3Rule=new();c.SchemaVersion=3;c.Rules=[rule];});
+        var request=PlaybackInfoIntegrationTests.Request(fixture);AddMkvOffer(request.DeviceProfile!,codec);
+        var info=await PlaybackInfoIntegrationTests.Playback(server,fixture,request);using var scope=server.Services.CreateScope();var args=Args(fixture,info.PlaySessionId!);
+        await RealDevicePolicyTests.Run(scope.ServiceProvider,fixture,args);Assert.Equal("aac",args["audioCodec"]);Assert.Equal(768000,args["audioBitRate"]);
+    }
+    [Fact]public async Task CompatibleSevenChannelBitstreamIsNotNeedlesslyDownmixedForAnEncoderLayout()
+    {
+        var fixture=new HostFixture("flac",7);fixture.User.SetPermission(PermissionKind.EnableVideoPlaybackTranscoding,false);
+        var rule=Rule(CodecRegistry.Find("flac")!,8);
+        using var server=PlaybackInfoIntegrationTests.CreateServer(fixture,c=>{c.Ac3Rule=new();c.SchemaVersion=3;c.Rules=[rule];});
+        var request=PlaybackInfoIntegrationTests.Request(fixture);AddMkvOffer(request.DeviceProfile!,"flac");
+        var info=await PlaybackInfoIntegrationTests.Playback(server,fixture,request);using var scope=server.Services.CreateScope();var args=Args(fixture,info.PlaySessionId!);
+        await RealDevicePolicyTests.Run(scope.ServiceProvider,fixture,args);Assert.Equal("flac",args["audioCodec"]);Assert.Equal(7,args["audioChannels"]);Assert.Equal(true,args["allowAudioStreamCopy"]);
+    }
     private sealed class Recorder:ILogger
     {internal List<string> Messages=[];public IDisposable? BeginScope<TState>(TState state)where TState:notnull=>null;public bool IsEnabled(LogLevel level)=>level>=LogLevel.Information;public void Log<TState>(LogLevel level,EventId id,TState state,Exception? exception,Func<TState,Exception?,string> formatter)=>Messages.Add(formatter(state,exception));}
 }
+

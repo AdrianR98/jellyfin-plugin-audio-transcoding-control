@@ -165,7 +165,8 @@ public sealed class ProgressiveAudioActionFilter : IAsyncActionFilter
         if(rule is null){Skip("progressive-input-filters-no-matching-rule");return;}
         var capability=CodecRegistry.Find(rule.TargetCodec)!;
         if(rule.TargetCodec=="original"){Skip("progressive-original-native-behavior-no-atc-limits");return;}
-        if(proof.TargetCodec!=rule.TargetCodec||!proof.ProgressiveOfferValidated){Skip("progressive-target-requires-fresh-validated-client-offer");return;}
+        var nativeOffer=proof.ClientOffers.FirstOrDefault(c=>c.Codec==rule.TargetCodec)??(proof.ClientOffers.Length==0&&proof.TargetCodec==rule.TargetCodec?new VerifiedAudioOffer(proof.TargetCodec,proof.MaxChannels,proof.MaxBitrate,proof.ProgressiveOfferValidated):null);
+        if(nativeOffer?.ProgressiveAllowed!=true){Skip("progressive-target-requires-fresh-validated-client-offer");return;}
         if(!capability.Paths.Contains("mkv")){Skip("progressive-target-container-unsupported");return;}
         if(!CodecRegistry.EncoderAvailable(capability,_encoder)){Skip("progressive-target-encoder-unavailable");return;}
         log.Write(LogLevel.Debug, 3210, "Progressive selected track revalidated; initialIndex={InitialIndex}; currentIndex={CurrentIndex}; changed={Changed}; sourceBound=true; codec={Codec}; channels={Channels}; negotiationRef={NegotiationRef}",
@@ -174,10 +175,15 @@ public sealed class ProgressiveAudioActionFilter : IAsyncActionFilter
         var requestedCodecs = Text("audioCodec")?.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
         if (requestedCodecs is not null && requestedCodecs.Any(c => c!="copy"&&!CodecRegistry.InputKeys.Contains(CodecRegistry.NormalizeSource(c))))
         { Skip("progressive-audio-request-not-supported"); return; }
-        var ceiling = Math.Min(Arg<int>("audioBitRate")??int.MaxValue,proof.MaxBitrate);
-        if(capability.QualityMode!="bitrate"&&proof.MaxBitrate<int.MaxValue){Skip("progressive-lossless-cannot-guarantee-client-bitrate-cap");return;}
+        var ceiling = Math.Min(Arg<int>("audioBitRate")??int.MaxValue,nativeOffer.MaxBitrate);
+        if(capability.QualityMode!="bitrate"&&nativeOffer.MaxBitrate<int.MaxValue){Skip("progressive-lossless-cannot-guarantee-client-bitrate-cap");return;}
         var bitrate = capability.QualityMode=="bitrate"?capability.Bitrates.Where(n=>n<=ceiling&&n<=rule.MaxAudioBitrate).DefaultIfEmpty(0).Max():0;
-        var channels=CodecRegistry.EffectiveChannels(capability,rule.MaxAudioChannels,audio.Channels!.Value,proof.MaxChannels,Arg<int>("audioChannels")??8,Arg<int>("maxAudioChannels")??8,Arg<int>("transcodingMaxAudioChannels")??8);
+        var copyChannelCeiling=new[]{rule.MaxAudioChannels,nativeOffer.MaxChannels,Arg<int>("audioChannels")??8,Arg<int>("maxAudioChannels")??8,Arg<int>("transcodingMaxAudioChannels")??8}.Min();
+        var nativeCopyAllowed=CodecRegistry.Compatible(rule,audio,copyChannelCeiling,bitrate)&&user.HasPermission(PermissionKind.EnablePlaybackRemuxing)&&Arg<bool>("allowAudioStreamCopy")!=false&&Arg<bool>("enableAutoStreamCopy")!=false;
+        if(CodecRegistry.NormalizeSource(audio.Codec)==rule.TargetCodec&&CodecRegistry.SameCodecRequiresNativeCopy(rule.TargetCodec)&&!nativeCopyAllowed)
+        {Skip("progressive-native-same-codec-reencoding-unsupported");return;}
+        var channels=nativeCopyAllowed?audio.Channels!.Value:CodecRegistry.EffectiveChannels(capability,rule.MaxAudioChannels,audio.Channels!.Value,nativeOffer.MaxChannels,Arg<int>("audioChannels")??8,Arg<int>("maxAudioChannels")??8,Arg<int>("transcodingMaxAudioChannels")??8);
+        if(!nativeCopyAllowed&&capability.QualityMode=="bitrate")bitrate=CodecRegistry.AllowedBitrates(capability,channels).Where(n=>n<=bitrate).DefaultIfEmpty(0).Max();
         if (capability.QualityMode=="bitrate"&&bitrate==0 || channels < 1) { Skip("progressive-invalid-or-too-small-audio-limits"); return; }
         if(rule.TargetCodec=="mp2"){if(channels*128000>bitrate){Skip("progressive-native-fixed-bitrate-exceeds-ceiling");return;}bitrate=channels*128000;}
         var compatible = CodecRegistry.Compatible(rule,audio,channels,bitrate);
