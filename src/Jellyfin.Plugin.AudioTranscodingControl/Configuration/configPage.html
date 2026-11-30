@@ -114,7 +114,7 @@
 </style>
 <svg width="0" height="0" aria-hidden="true"><defs><symbol id="atcAudioIcon" viewBox="0 0 24 24"><path d="M4 10v4m4-8v12m4-16v20m4-16v12m4-8v4"/></symbol><symbol id="atcRulesIcon" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M3 6h1m-1 6h1m-1 6h1"/></symbol><symbol id="atcDeviceIcon" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8m-4-4v4"/></symbol></defs></svg>
 <div data-role="content"><div class="content-primary"><form id="ATCForm">
-<header class="atc-header"><div class="atc-brand"><div class="atc-icon-tile"><svg class="atc-icon" aria-hidden="true"><use href="#atcAudioIcon"/></svg></div><div><h1>Audio Transcoding Control</h1><span class="atc-version">v0.3.0.0 <span data-t="experimental">Experimental</span></span></div></div><div class="atc-header-controls"><label class="atc-language"><select id="atcLanguage" aria-label="Page language"><option value="en">English</option><option value="de">Deutsch</option></select></label><label class="atc-switch"><input type="checkbox" role="switch" id="atcMaster" disabled><span class="atc-switch-track" aria-hidden="true"></span><span><span data-t="master">Enable audio policies</span><br><span class="atc-muted" id="atcMasterState"></span></span></label></div></header>
+<header class="atc-header"><div class="atc-brand"><div class="atc-icon-tile"><svg class="atc-icon" aria-hidden="true"><use href="#atcAudioIcon"/></svg></div><div><h1>Audio Transcoding Control</h1><span class="atc-version">v0.4.0 <span data-t="experimental">Experimental</span></span></div></div><div class="atc-header-controls"><label class="atc-language"><select id="atcLanguage" aria-label="Page language"><option value="en">English</option><option value="de">Deutsch</option></select></label><label class="atc-switch"><input type="checkbox" role="switch" id="atcMaster" disabled><span class="atc-switch-track" aria-hidden="true"></span><span><span data-t="master">Enable audio policies</span><br><span class="atc-muted" id="atcMasterState"></span></span></label></div></header>
 <div class="atc-status"><span id="atcStatus" role="status" aria-live="polite">Initializing plugin interface…</span><span id="atcDirty" class="atc-dirty" aria-live="polite" hidden data-t="unsaved">Unsaved changes</span><button class="atc-button atc-primary" type="button" id="atcSaveTop" hidden disabled data-t="save">Save configuration</button></div>
 <nav class="atc-tabs" role="tablist" aria-label="Plugin settings"><button id="atcRulesTab" type="button" role="tab" aria-selected="true" aria-controls="atcRulesView" data-t="audioRules">Audio rules</button><button id="atcDiagnosticsTab" type="button" role="tab" aria-selected="false" aria-controls="atcDiagnosticsView" tabindex="-1" data-t="diagnosticsTab">Diagnostics</button><button id="atcCompatibilityTab" type="button" role="tab" aria-selected="false" aria-controls="atcCompatibilityView" tabindex="-1" data-t="compatibilityTab">Compatibility</button></nav>
 <section id="atcRulesView" role="tabpanel" aria-labelledby="atcRulesTab">
@@ -142,7 +142,7 @@
 </section>
 <section id="atcDiagnosticsView" role="tabpanel" aria-labelledby="atcDiagnosticsTab" hidden>
 <div class="atc-heading"><div><h2 data-t="diagnosticsTab">Diagnostics</h2><p class="atc-muted" data-t="diagnosticsIntro">Inspect policy decisions and collect a sanitized report.</p></div></div>
-<div class="atc-stats"><div class="atc-stat"><div><strong id="atcServerVersion">—</strong><span class="atc-muted" data-t="serverVersion">Server plugin version</span></div></div><div class="atc-stat"><div><strong id="atcUiVersion">0.3.0.0</strong><span class="atc-muted" data-t="uiVersionLabel">UI version</span></div></div><div class="atc-stat"><div><strong id="atcSchema">—</strong><span class="atc-muted" data-t="schemaLabel">Configuration schema</span></div></div></div>
+<div class="atc-stats"><div class="atc-stat"><div><strong id="atcServerVersion">—</strong><span class="atc-muted" data-t="serverVersion">Server plugin version</span></div></div><div class="atc-stat"><div><strong id="atcUiVersion">0.4.0</strong><span class="atc-muted" data-t="uiVersionLabel">UI version</span></div></div><div class="atc-stat"><div><strong id="atcSchema">—</strong><span class="atc-muted" data-t="schemaLabel">Configuration schema</span></div></div></div>
 
 <fieldset id="atcLogging" disabled><label class="atc-switch"><input type="checkbox" role="switch" id="atcDebug"><span class="atc-switch-track" aria-hidden="true"></span><span data-t="debugSwitch">Enable Debug Logging</span></label><p class="atc-muted" data-t="debugHelp">All optional plugin diagnostics follow this switch. Real severe errors remain logged. Jellyfin and FFmpeg logging are unchanged.</p></fieldset>
 <section class="atc-panel"><h3 data-t="diagnosticReport">Diagnostic Report</h3><p class="atc-muted" data-t="privacy">No credentials, full URLs or raw device/user IDs.</p><div class="atc-toolbar"><button type="button" class="atc-button" id="atcViewReport" data-t="viewReport">View Report</button><button type="button" class="atc-button" id="atcCopyReport" data-t="copyReport">Copy Report</button></div><div id="atcReportPanel" hidden><textarea id="atcReport" readonly rows="12" aria-label="Sanitized diagnostic report"></textarea></div></section>
@@ -152,7 +152,7 @@
 <script>
 (function () {
     'use strict';
-    const uiVersion = '0.3.0.0';
+    const uiVersion = '0.4.0';
     const candidates = document.querySelectorAll('#ATCConfigPage');
     const page = document.currentScript && document.currentScript.closest('#ATCConfigPage') || candidates[candidates.length - 1];
     if (!page) { console.error('[ATC:UI] interface: missing page root; version=' + uiVersion); return; }
@@ -285,7 +285,7 @@
     async function http(method,path,body) {
         const client=apiClient();if(typeof client.accessToken!=='function')throw problem('api-unavailable');
         const headers={Accept:'application/json'};const token=client.accessToken();
-        if(token)headers['X-Emby-Token']=token;
+        if(token)headers.Authorization='MediaBrowser Token='+JSON.stringify(token);
         if(body!==undefined)headers['Content-Type']='application/json';
         // Native authenticated API; only the parsed data and numeric status leave this transport helper.
         const response=await fetch(client.getUrl(path),{method,headers,credentials:'same-origin',cache:'no-store',body:body===undefined?undefined:JSON.stringify(body)});
