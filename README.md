@@ -1,6 +1,6 @@
 # Jellyfin Audio Transcoding Control
 
-Experimental manual audio policies for **Jellyfin Server/Web 10.11.11 / .NET 9 / FFmpeg 7.1.4-Jellyfin**. New installations are disabled. The **0.3.0.0 candidate awaits acceptance; the public catalog still serves 0.2.6.0**. M3 hardware compatibility remains unconfirmed.
+Experimental manual audio policies for **Jellyfin Server/Web 10.11.11 / .NET 9 / FFmpeg 7.1.4-Jellyfin**. New installations are disabled. Version **0.3.0.0** has completed independent review and scoped user hardware acceptance on 2026-12-01. See [the acceptance report](docs/m3.0.md) for the tested setup and limits.
 
 ## Install or update
 
@@ -10,7 +10,7 @@ Add this URL under Dashboard → Plugins → Repositories:
 https://raw.githubusercontent.com/AdrianR98/jellyfin-plugin-audio-transcoding-control/main/manifest.json
 ```
 
-Install the published version and restart Jellyfin yourself when prompted. Open Audio Transcoding Control under Plugins in the sidebar. Back up this plugin's XML before upgrading. M3 package/catalog changes are prepared locally; publishing v0.3.0 requires review of [the full acceptance report](docs/m3.0.md). Do not use an unpublished branch manifest as a live catalog.
+Install the published version and restart Jellyfin yourself when prompted. Open Audio Transcoding Control under Plugins in the sidebar. Back up this plugin's XML before upgrading. Install version **0.3.0.0** using the regular catalog. [Full acceptance report](docs/m3.0.md).
 
 [Repository](https://github.com/AdrianR98/jellyfin-plugin-audio-transcoding-control) · [Published releases](https://github.com/AdrianR98/jellyfin-plugin-audio-transcoding-control/releases) · [Changelog](CHANGELOG.md)
 
@@ -32,7 +32,7 @@ Cards start collapsed, expand in place and retain edits on close/switch. Actions
 
 **Diagnostic Report → View Report / Copy Report** combines sanitized state, versions, counts and optional bounded UI events, including after failed loading. HTTP without Clipboard API support offers selectable text for manual copy. Tokens, raw user/device IDs, full URLs, media paths and raw exception messages are excluded. Native forwarding is bounded, authenticated and administrator-only. There is no external upload or separate log file.
 
-**Compatibility** contains independent **Experimental Progressive MKV Timestamp Preservation**. Its saved value is retained; new installs default off. It only uses native CopyTimestamps on validated video-copy/audio-transcoding MKV requests. Stop the movie, save a change and open a **fresh playback session**: the native output key omits codec, audio index, seek offset and timestamp options. ATC does not rewrite native jobs/cache keys, reported positions, resume permissions or minimum resume thresholds. Fire TV timeline/resume behavior remains unconfirmed. See [M2.6](docs/m2.6.md) and [M3](docs/m3.0.md).
+**Compatibility** contains independent **Experimental Progressive MKV Timestamp Preservation**. Its saved value is retained; new installs default off. It only uses native CopyTimestamps on validated video-copy/audio-transcoding MKV requests. Stop the movie, save a change and open a **fresh playback session**: the native output key omits codec, audio index, seek offset and timestamp options. ATC does not rewrite native jobs/cache keys, reported positions, resume permissions or minimum resume thresholds. Timeline/resume was confirmed by the user on the documented Fire TV setup with native CopyTimestamps active; other setups remain unverified. See [M2.6](docs/m2.6.md) and [M3](docs/m3.0.md).
 
 ## Migration and rollback
 

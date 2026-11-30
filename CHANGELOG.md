@@ -1,12 +1,12 @@
 # Changelog
 
-## 0.3.0 — M3 candidate, awaiting acceptance
+## 0.3.0 — M3 regular release
 
 - Central native codec registry, manual targets and explicit input codec/channel filters; no automatic target or fallback list.
 - Prefer compatible target audio unchanged; migrate mono/stereo exceptions as first-match blockers. Schema 3 preserves IDs, scopes, ordering, activation and the timestamp setting.
 - Revalidate original client offers on mutable tracks; reject unsupported native same-codec re-encodes and encoder/layout/bitrate combinations. Preserve credential/session isolation and native video handling.
 - Registry-driven dashboard options, unified dropdowns, upper dirty-state Save, global Debug switch, compact sanitized report and separate Compatibility view. Keep cards, device management and EN/DE.
-- 85 automated tests, 287 admitted synthetic bitrate/channel cases, native MKV/HLS checks, targeted seeks/resume and bitstream evidence. Hardware tests remain pending; public release is held for acceptance.
+- 85 automated tests, 287 admitted synthetic bitrate/channel cases, native MKV/HLS checks, targeted seeks/resume and bitstream evidence. Scoped hardware acceptance was reported on 2026-12-01; see docs/m3.0.md. The final corrected build passed 102 tests.
 
 ## 0.2.6 — native timestamp preservation option
 
