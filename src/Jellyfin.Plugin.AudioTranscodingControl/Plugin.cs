@@ -40,7 +40,7 @@ public sealed class Plugin : BasePlugin<PluginConfiguration>, IHasWebPages
     public override Guid Id => new("c48a5098-04e0-4de5-a46c-8adae788f91b");
 
     /// <inheritdoc />
-    public override string Description => "Experimental ordered AC3 policies with native dashboard configuration and sanitized diagnostics.";
+    public override string Description => "Ordered AC3 policies and sanitized diagnostics. Optional experimental progressive MKV timestamp preservation is disabled by default; Fire TV validation remains pending.";
 
     /// <inheritdoc />
     public IEnumerable<PluginPageInfo> GetPages() => [new()

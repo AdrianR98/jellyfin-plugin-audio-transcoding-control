@@ -20,6 +20,95 @@ namespace Jellyfin.Plugin.AudioTranscodingControl.Tests;
 
 public sealed class RealDevicePolicyTests
 {
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ExperimentalTimestampsOnlyNarrowValidatedFiniteAudioTranscoding(bool enabled)
+    {
+        var fixture = new HostFixture("eac3", 6);
+        fixture.Source.RunTimeTicks = 3000000000;
+        fixture.User.SetPermission(PermissionKind.EnableVideoPlaybackTranscoding, false);
+        fixture.User.SetPermission(PermissionKind.EnablePlaybackRemuxing, false);
+        using var server = PlaybackInfoIntegrationTests.CreateServer(fixture, c => c.ExperimentalProgressiveMkvTimestampPreservation = enabled);
+        var info = await PlaybackInfoIntegrationTests.Playback(server, fixture, PlaybackInfoIntegrationTests.Request(fixture));
+        using var scope = server.Services.CreateScope();
+        var rights = JsonSerializer.Serialize(fixture.User.Permissions);
+        Dictionary<string, object?> Arguments() => new() { ["itemId"] = fixture.Video.Id, ["container"] = "mkv",
+            ["mediaSourceId"] = fixture.Source.Id, ["playSessionId"] = info.PlaySessionId, ["audioStreamIndex"] = 1,
+            ["audioCodec"] = "aac", ["audioBitRate"] = 768000, ["audioChannels"] = 6, ["videoCodec"] = "hevc",
+            ["allowVideoStreamCopy"] = true, ["startTimeTicks"] = 1080330000L, ["copyTimestamps"] = false };
+        var args = Arguments(); await Run(scope.ServiceProvider, fixture, args);
+        Assert.Equal(enabled, args["copyTimestamps"]); Assert.Equal("ac3", args["audioCodec"]);
+        Assert.Equal(640000, args["audioBitRate"]); Assert.Equal(1080330000L, args["startTimeTicks"]);
+        Assert.Equal("hevc", args["videoCodec"]); Assert.Equal(rights, JsonSerializer.Serialize(fixture.User.Permissions));
+        args = Arguments(); args["copyTimestamps"] = true; await Run(scope.ServiceProvider, fixture, args);
+        Assert.Equal(true, args["copyTimestamps"]); // Disabled option never overrides a native client choice.
+        fixture.Source.RunTimeTicks = null; args = Arguments(); await Run(scope.ServiceProvider, fixture, args);
+        Assert.Equal(false, args["copyTimestamps"]); fixture.Source.RunTimeTicks = 3000000000;
+        args = Arguments(); args["playSessionId"] = Guid.NewGuid().ToString("N"); await Run(scope.ServiceProvider, fixture, args);
+        Assert.Equal(false, args["copyTimestamps"]); Assert.Equal("aac", args["audioCodec"]);
+        args = Arguments(); args["container"] = "mp4"; await Run(scope.ServiceProvider, fixture, args); Assert.Equal(false, args["copyTimestamps"]);
+        fixture.User.SetPermission(PermissionKind.EnableAudioPlaybackTranscoding, false);
+        args = Arguments(); await Run(scope.ServiceProvider, fixture, args); Assert.Equal(false, args["copyTimestamps"]);
+        fixture.User.SetPermission(PermissionKind.EnableAudioPlaybackTranscoding, true);
+        fixture.User.SetPermission(PermissionKind.EnablePlaybackRemuxing, true); fixture.Source.MediaStreams[1].Codec = "ac3";
+        fixture.Source.MediaStreams[1].BitRate = 448000;
+        args = Arguments(); args["allowAudioStreamCopy"] = true; await Run(scope.ServiceProvider, fixture, args);
+        Assert.Equal(false, args["copyTimestamps"]); Assert.Equal(true, args["allowAudioStreamCopy"]);
+    }
+
+    [Fact]
+    public async Task TimelineObserverLeavesNativePositionAndControllerExecutionUnchanged()
+    {
+        var fixture = new HostFixture();
+        using var server = PlaybackInfoIntegrationTests.CreateServer(fixture);
+        var info = await PlaybackInfoIntegrationTests.Playback(server, fixture, PlaybackInfoIntegrationTests.Request(fixture));
+        using var scope = server.Services.CreateScope();
+        var services = scope.ServiceProvider;
+        var credential = PlaybackCredential.Resolve(fixture.Principal(), services.GetRequiredService<MediaBrowser.Controller.Devices.IDeviceManager>(), out _)!;
+        var proof = services.GetRequiredService<PlaybackPolicySessions>().Find(fixture.User.Id, credential.Key, info.PlaySessionId)!;
+        services.GetRequiredService<Jellyfin.Plugin.AudioTranscodingControl.Diagnostics.PlaybackTimelineDiagnostics>().Stream(proof, 28260330000, 34441250000);
+        var report = new MediaBrowser.Model.Session.PlaybackProgressInfo { ItemId = fixture.Video.Id, MediaSourceId = fixture.Source.Id,
+            PlaySessionId = info.PlaySessionId, PositionTicks = 3802370000 };
+        var descriptor = new ControllerActionDescriptor { ControllerTypeInfo = typeof(PlaystateController).GetTypeInfo(),
+            MethodInfo = typeof(PlaystateController).GetMethod(nameof(PlaystateController.ReportPlaybackProgress))! };
+        var http = new DefaultHttpContext { User = fixture.Principal() }; http.Request.Method = "POST";
+        var action = new ActionContext(http, new RouteData(), descriptor);
+        var context = new ActionExecutingContext(action, [], new Dictionary<string, object?> { ["playbackProgressInfo"] = report }, new object());
+        var before = JsonSerializer.Serialize(report); var calls = 0;
+        var filter = services.GetRequiredService<PlaybackTimelineActionFilter>();
+        await filter.OnActionExecutionAsync(context, () =>
+        { calls++; return Task.FromResult(new ActionExecutedContext(action, [], new object()) { Result = new NoContentResult() }); });
+        Assert.Equal(1, calls); Assert.Equal(before, JsonSerializer.Serialize(report));
+        report.PositionTicks = null;
+        await filter.OnActionExecutionAsync(context, () =>
+        { calls++; return Task.FromResult(new ActionExecutedContext(action, [], new object()) { Result = new NoContentResult() }); });
+        Assert.Equal(2, calls); Assert.Null(report.PositionTicks);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => filter.OnActionExecutionAsync(context, () => throw new InvalidOperationException("synthetic-native-error")));
+    }
+
+    [Fact]
+    public void TimelineObservationsAreBoundedToProofAndThrottleWithoutAddingOffsets()
+    {
+        var timeline = new Jellyfin.Plugin.AudioTranscodingControl.Diagnostics.PlaybackTimelineDiagnostics();
+        var proof = new PreparedPolicy(Guid.NewGuid(), "synthetic-device", Guid.NewGuid(), "synthetic-source", 1, "synthetic-policy");
+        var now = DateTimeOffset.UtcNow;
+        Assert.Null(timeline.Report(proof, false, now));
+        var first = timeline.Stream(proof, 28260330000, 34441250000);
+        Assert.Equal(28260330000, first.AbsoluteStreamStartTicks);
+        Assert.Equal(34441250000, first.OriginalRuntimeTicks);
+        Assert.Equal(first, timeline.Report(proof, false, now));
+        Assert.Null(timeline.Report(proof, false, now.AddSeconds(29)));
+        Assert.Null(timeline.Report(proof with { }, false, now.AddSeconds(31)));
+        Assert.Equal(first, timeline.Report(proof, false, now.AddSeconds(30)));
+        Assert.Equal(first, timeline.Report(proof, true, now.AddSeconds(31)));
+        Assert.Null(timeline.Report(proof, true, now.AddSeconds(32)));
+        var second = timeline.Stream(proof, 1080330000, 34441250000);
+        Assert.Equal(1080330000, second.AbsoluteStreamStartTicks); // Replace the observed offset; never accumulate.
+        Assert.Equal(2, second.StreamRequests);
+        Assert.Equal(second, timeline.Report(proof, true, now.AddSeconds(33)));
+    }
+
     [Fact]
     public async Task NativeHttpMkvOfferUsesAc3WithoutChangingOriginalProfile()
     {

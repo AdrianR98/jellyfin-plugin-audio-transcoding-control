@@ -2,6 +2,7 @@
 using Jellyfin.Plugin.AudioTranscodingControl.Filters;
 using Jellyfin.Plugin.AudioTranscodingControl.Configuration;
 using Jellyfin.Plugin.AudioTranscodingControl.Policy;
+using Jellyfin.Plugin.AudioTranscodingControl.Diagnostics;
 using MediaBrowser.Controller;
 using MediaBrowser.Controller.Plugins;
 using Microsoft.AspNetCore.Mvc;
@@ -23,10 +24,13 @@ public sealed class PluginServiceRegistrator : IPluginServiceRegistrator
         serviceCollection.AddScoped<PlaybackInfoActionFilter>();
         serviceCollection.AddSingleton<PlaybackPolicySessions>();
         serviceCollection.AddScoped<ProgressiveAudioActionFilter>();
+        serviceCollection.AddSingleton<PlaybackTimelineDiagnostics>();
+        serviceCollection.AddScoped<PlaybackTimelineActionFilter>();
         serviceCollection.PostConfigure<MvcOptions>(options =>
         {
             options.Filters.AddService<PlaybackInfoActionFilter>();
             options.Filters.AddService<ProgressiveAudioActionFilter>();
+            options.Filters.AddService<PlaybackTimelineActionFilter>();
         });
     }
 }
