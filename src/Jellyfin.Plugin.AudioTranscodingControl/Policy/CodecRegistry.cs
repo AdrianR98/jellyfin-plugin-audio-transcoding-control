@@ -61,7 +61,7 @@ internal static class CodecRegistry
         if(r.IsEnabled&&(!r.AllInputCodecs&&r.InputCodecs.Length==0||!r.AllInputChannels&&r.InputChannels.Length==0))return "empty-explicit-input-filter";
         return null;
     }
-    internal static int[] AllowedBitrates(AudioCodecCapability c,int channels) => c.Bitrates.Where(b=>b>=(c.Id=="ac3"&&channels==6?64000:c.Id=="vorbis"?channels switch {1=>32000,2=>48000,6=>96000,8=>256000,_=>int.MaxValue}:0)&&(c.Id!="mp2"||b==channels*128000)).ToArray();
+    internal static int[] AllowedBitrates(AudioCodecCapability c,int channels) => c.Bitrates.Where(b=>b>=(c.Id is "ac3" or "eac3"&&channels==6?64000:c.Id=="vorbis"?channels switch {1=>32000,2=>48000,6=>96000,8=>256000,_=>int.MaxValue}:0)&&(c.Id!="mp2"||b==channels*128000)).ToArray();
     internal static bool SupportsPath(AudioCodecCapability c, TranscodingProfile path) => c.Paths.Contains(path.Protocol==MediaStreamProtocol.http&&path.Container is "mkv" or "matroska"?"mkv":path.Protocol==MediaStreamProtocol.hls&&path.Container=="ts"?"hls-ts":path.Protocol==MediaStreamProtocol.hls&&path.Container=="mp4"?"hls-fmp4":"unsupported");
     internal static bool Contains(string? list,string codec) => list?.Split(',',StringSplitOptions.TrimEntries|StringSplitOptions.RemoveEmptyEntries).Contains(codec,StringComparer.OrdinalIgnoreCase)==true;
     internal static int EffectiveChannels(AudioCodecCapability codec, params int[] limits) => codec.Channels.Where(n=>n<=limits.Min()).DefaultIfEmpty(0).Max();
