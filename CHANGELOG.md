@@ -1,11 +1,17 @@
 # Changelog
 
-## 0.2.6-experimental.1 — local timestamp preservation test, not published
+## 0.2.6 — native timestamp preservation option
+
+- Promote the validated local candidate to the existing sequential version/catalog system. Same plugin GUID and schema; no separate Stable, Preview or RC channels and no build suffix.
+- Timestamp Preservation remains an experimental, independently configurable, default-off feature. Fire TV compatibility remains unconfirmed pending manual validation.
+- Playback implementation is unchanged from the local candidate; existing 56 tests rerun for publication.
+
+### Candidate evidence retained from 0.2.6-experimental.1
 
 - Add a default-off native CopyTimestamps compatibility checkbox, separate from audio-policy configuration, for validated finite progressive MKV video copy with audio re-encoding.
 - Retain all native identity/permission checks and audio limits. No FFmpeg command patching, report offsets or alternate job/cache handling.
 - Six off/on native comparisons preserve original timestamp domains, video packet hashes and AC3 5.1/640000; native text-burn asetpts suppression and cache reuse requirements documented.
-- Release build and 56 tests passed. Fire TV timeline, resume, receiver and Dolby Vision results remain pending. No public catalog/release update.
+- Release build and 56 tests passed. Fire TV timeline, resume, receiver and Dolby Vision results remain pending.
 
 ## 0.2.5 — M2.5, expandable cards and rule management pre-release
 

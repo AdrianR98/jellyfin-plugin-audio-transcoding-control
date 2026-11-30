@@ -1,6 +1,6 @@
 # Jellyfin Audio Transcoding Control
 
-Experimental server plugin for **Jellyfin 10.11.11 / .NET 9**, version **0.2.5.0**. Ordered device/user rules narrow eligible native playback audio to AC3, with configurable channel and bitrate ceilings. New installations are disabled by default.
+Experimental server plugin for **Jellyfin 10.11.11 / .NET 9**, version **0.2.6.0**. Ordered device/user rules narrow eligible native playback audio to AC3, with configurable channel and bitrate ceilings. New installations are disabled by default.
 
 ## Install or update from the plugin catalog
 
@@ -10,13 +10,15 @@ Experimental server plugin for **Jellyfin 10.11.11 / .NET 9**, version **0.2.5.0
    https://raw.githubusercontent.com/AdrianR98/jellyfin-plugin-audio-transcoding-control/main/manifest.json
    ```
 
-2. Refresh the catalog, select **Jellyfin Audio Transcoding Control**, and install **0.2.5.0**. For an existing installation, use Jellyfin's regular plugin update mechanism.
+2. Refresh the catalog, select **Jellyfin Audio Transcoding Control**, and install **0.2.6.0**. For an existing installation, use Jellyfin's regular plugin update mechanism.
 3. Restart Jellyfin yourself when prompted. Open the plugin's configuration page in Dashboard → Plugins.
 4. Keep the master switch off while selecting the intended devices and users. Enable the rule and master switch, then save. Configuration and logging changes apply to the next PlaybackInfo request without another restart.
 
-[Source repository](https://github.com/AdrianR98/jellyfin-plugin-audio-transcoding-control) · [Pre-release and ZIP](https://github.com/AdrianR98/jellyfin-plugin-audio-transcoding-control/releases/tag/v0.2.5) · [Changelog](CHANGELOG.md)
+[Source repository](https://github.com/AdrianR98/jellyfin-plugin-audio-transcoding-control) · [Release and ZIP](https://github.com/AdrianR98/jellyfin-plugin-audio-transcoding-control/releases/tag/v0.2.6) · [Changelog](CHANGELOG.md)
 
 ## Configure
+
+Under **Diagnostics**, **Experimental Progressive MKV Timestamp Preservation** is a separate, default-off compatibility option. It uses native timestamp preservation only on the validated progressive MKV video-copy/audio-transcoding path. Fire TV timeline, resume, receiver and Dolby Vision behavior remain **unconfirmed** until manual hardware validation. Stop playback before toggling it, save, then reopen the movie in a fresh playback session: the native cache key does not include this setting. See [M2.6 results and test procedure](docs/m2.6.md).
 
 Open **Audio Transcoding Control** directly under **Plugins** in the dashboard sidebar, or through the installed plugin details. Both open the same page. The native English/German dashboard page supports creating, editing, duplicating, deleting, enabling and reordering rules. Device and user lists come from authenticated Jellyfin APIs. Unavailable saved selections remain visible and selected until explicitly removed. They never become “All”. Duplicate rules start disabled.
 
@@ -58,7 +60,7 @@ A bounded native administrator-only endpoint forwards allowlisted UI diagnostics
 
 Turn off the master switch or the individual rule and save to stop applying it to new PlaybackInfo requests. In Dashboard → Plugins, uninstall this plugin and restart Jellyfin when prompted. Existing sessions may continue using already generated URLs.
 
-Before updating, back up this plugin's own XML configuration from the server's `plugins/configurations` directory, normally `Jellyfin.Plugin.AudioTranscodingControl.xml`. To roll back, uninstall 0.2 through the native mechanism, install catalog version **0.1.0.0**, and restore your own backed-up 0.1 configuration while Jellyfin is stopped. Schema 2 is unchanged through 0.2.5. Schema 2 rules cannot be read by 0.1; restoring the old file is required to recover the previous pair. Do not modify other plugins or server configuration. Keep backups and private identifiers outside Git.
+Before updating, back up this plugin's own XML configuration from the server's `plugins/configurations` directory, normally `Jellyfin.Plugin.AudioTranscodingControl.xml`. To roll back, uninstall 0.2 through the native mechanism, install catalog version **0.1.0.0**, and restore your own backed-up 0.1 configuration while Jellyfin is stopped. Schema 2 is unchanged through 0.2.6. Schema 2 rules cannot be read by 0.1; restoring the old file is required to recover the previous pair. Do not modify other plugins or server configuration. Keep backups and private identifiers outside Git.
 
 ## Build and checks
 
