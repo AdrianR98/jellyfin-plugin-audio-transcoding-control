@@ -1,10 +1,18 @@
 {
   "version": "0.3.0.0",
+  "sourceCommit": "3e1cf661083a07c5920c02a726f1e053264604a9",
   "zip": "Jellyfin.Plugin.AudioTranscodingControl-0.3.0.zip",
-  "sha256": "211974fbb05b46ff72708150a11cd2833bd1f40344ba5f9263e83fe674e2e92b",
-  "md5": "495694b2fa8b155fcb07b375e9243277",
-  "dllSHA256": "43014f32cfd366738e5fc556fe19d297511ef202de3329154bffcc299fdd1d45",
-  "reproducibleZip": true,
-  "publicAssetVerification": "pending acceptance and publication; no public 0.3.0 artifact claimed",
+  "sha256": "d82fb15745b3f5ca6d6cd4e3849771853ce74e3b62387fc77a2a43c57413c71b",
+  "md5": "0123fca4690d4383fb2f1e8103da7269",
+  "dllSHA256": "70e338cfd8c42cbefc448b21437f936a4331030151812576f6d16c57c40168ae",
+  "testsPassed": 102,
+  "testsFailed": 0,
+  "testsSkipped": 0,
+  "buildWarnings": 0,
+  "buildErrors": 0,
+  "packageContentsVerified": true,
+  "coreDllsIncluded": false,
+  "nativeRuntimeMatricesRepeated": false,
+  "publicAssetVerification": "not published; no public asset reachability claimed",
   "priorManifestEntriesUnchanged": true
 }

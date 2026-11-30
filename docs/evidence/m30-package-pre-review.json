@@ -1,0 +1,10 @@
+{
+  "version": "0.3.0.0",
+  "zip": "Jellyfin.Plugin.AudioTranscodingControl-0.3.0.zip",
+  "sha256": "211974fbb05b46ff72708150a11cd2833bd1f40344ba5f9263e83fe674e2e92b",
+  "md5": "495694b2fa8b155fcb07b375e9243277",
+  "dllSHA256": "43014f32cfd366738e5fc556fe19d297511ef202de3329154bffcc299fdd1d45",
+  "reproducibleZip": true,
+  "publicAssetVerification": "pending acceptance and publication; no public 0.3.0 artifact claimed",
+  "priorManifestEntriesUnchanged": true
+}
