@@ -105,14 +105,20 @@
 #ATCConfigPage .atc-inline-editor{border:0;border-top:1px solid var(--atc-line);margin:1.2rem 0 0;padding:1.2rem 0 0;min-width:0}
 #ATCConfigPage .atc-card:not(.atc-expanded){cursor:pointer}
 #ATCConfigPage .atc-card-trigger:focus-visible{outline:2px solid var(--atc-accent);outline-offset:4px;border-radius:.2rem}
+
+#ATCConfigPage select{border-radius:.5rem;padding:.55rem .85rem;background:var(--atc-menu-background,#202526);color:var(--atc-menu-text,#fff)}
+#ATCConfigPage select option{background:var(--atc-menu-background,#202526);color:var(--atc-menu-text,#fff);padding:.55rem .85rem;border-radius:.3rem}
+#ATCConfigPage select option:hover,#ATCConfigPage select option:focus,#ATCConfigPage select option:checked{background:var(--atc-selected)}
+@supports(appearance:base-select){#ATCConfigPage select,#ATCConfigPage select::picker(select){appearance:base-select}#ATCConfigPage select::picker(select){background:var(--atc-menu-background,#202526);color:var(--atc-menu-text,#fff);border:1px solid var(--atc-line);border-radius:.5rem;padding:.35rem;box-shadow:0 5px 18px #0003}}
+#ATCConfigPage .atc-input-picks{max-height:15rem}#ATCConfigPage #atcSaveTop{margin-inline-start:auto}#ATCConfigPage .atc-panel{border:1px solid var(--atc-line);border-radius:.7rem;padding:1rem;margin-top:1rem}
 </style>
 <svg width="0" height="0" aria-hidden="true"><defs><symbol id="atcAudioIcon" viewBox="0 0 24 24"><path d="M4 10v4m4-8v12m4-16v20m4-16v12m4-8v4"/></symbol><symbol id="atcRulesIcon" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M3 6h1m-1 6h1m-1 6h1"/></symbol><symbol id="atcDeviceIcon" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8m-4-4v4"/></symbol></defs></svg>
 <div data-role="content"><div class="content-primary"><form id="ATCForm">
-<header class="atc-header"><div class="atc-brand"><div class="atc-icon-tile"><svg class="atc-icon" aria-hidden="true"><use href="#atcAudioIcon"/></svg></div><div><h1>Audio Transcoding Control</h1><p class="atc-subtitle" data-t="dashboardIntro">Audio output rules for your devices and users.</p><span class="atc-version">v0.2.6.0 <span data-t="experimental">Experimental</span></span></div></div><div class="atc-header-controls"><label class="atc-language"><span class="atc-muted" data-t="language">Language</span><select id="atcLanguage" aria-label="Page language"><option value="en">English</option><option value="de">Deutsch</option></select></label><label class="atc-switch"><input type="checkbox" role="switch" id="atcMaster" disabled><span class="atc-switch-track" aria-hidden="true"></span><span><span data-t="master">Enable audio policies</span><br><span class="atc-muted" id="atcMasterState"></span></span></label></div></header>
-<div class="atc-status"><span id="atcStatus" role="status" aria-live="polite">Initializing plugin interface…</span><span id="atcDirty" class="atc-dirty" aria-live="polite" hidden data-t="unsaved">Unsaved changes</span></div>
-<nav class="atc-tabs" role="tablist" aria-label="Plugin settings"><button id="atcRulesTab" type="button" role="tab" aria-selected="true" aria-controls="atcRulesView" data-t="audioRules">Audio rules</button><button id="atcDiagnosticsTab" type="button" role="tab" aria-selected="false" aria-controls="atcDiagnosticsView" tabindex="-1" data-t="diagnosticsTab">Diagnostics</button></nav>
+<header class="atc-header"><div class="atc-brand"><div class="atc-icon-tile"><svg class="atc-icon" aria-hidden="true"><use href="#atcAudioIcon"/></svg></div><div><h1>Audio Transcoding Control</h1><span class="atc-version">v0.3.0.0 <span data-t="experimental">Experimental</span></span></div></div><div class="atc-header-controls"><label class="atc-language"><select id="atcLanguage" aria-label="Page language"><option value="en">English</option><option value="de">Deutsch</option></select></label><label class="atc-switch"><input type="checkbox" role="switch" id="atcMaster" disabled><span class="atc-switch-track" aria-hidden="true"></span><span><span data-t="master">Enable audio policies</span><br><span class="atc-muted" id="atcMasterState"></span></span></label></div></header>
+<div class="atc-status"><span id="atcStatus" role="status" aria-live="polite">Initializing plugin interface…</span><span id="atcDirty" class="atc-dirty" aria-live="polite" hidden data-t="unsaved">Unsaved changes</span><button class="atc-button atc-primary" type="button" id="atcSaveTop" hidden disabled data-t="save">Save configuration</button></div>
+<nav class="atc-tabs" role="tablist" aria-label="Plugin settings"><button id="atcRulesTab" type="button" role="tab" aria-selected="true" aria-controls="atcRulesView" data-t="audioRules">Audio rules</button><button id="atcDiagnosticsTab" type="button" role="tab" aria-selected="false" aria-controls="atcDiagnosticsView" tabindex="-1" data-t="diagnosticsTab">Diagnostics</button><button id="atcCompatibilityTab" type="button" role="tab" aria-selected="false" aria-controls="atcCompatibilityView" tabindex="-1" data-t="compatibilityTab">Compatibility</button></nav>
 <section id="atcRulesView" role="tabpanel" aria-labelledby="atcRulesTab">
-<div class="atc-stats"><div class="atc-stat"><div><strong id="atcStatRules">0</strong><span class="atc-muted" data-t="configuredRules">Configured rules</span></div><svg class="atc-icon" aria-hidden="true"><use href="#atcRulesIcon"/></svg></div><div class="atc-stat"><div><strong id="atcStatEnabled">0</strong><span class="atc-muted" data-t="enabledRules">Enabled rules</span></div><svg class="atc-icon" aria-hidden="true"><use href="#atcAudioIcon"/></svg></div><div class="atc-stat"><div><strong id="atcStatDevices">0</strong><span class="atc-muted" data-t="registrations">Device registrations</span></div><svg class="atc-icon" aria-hidden="true"><use href="#atcDeviceIcon"/></svg></div></div>
+<div class="atc-stats"><div class="atc-stat"><div><strong id="atcStatRules">0</strong><span class="atc-muted" data-t="configuredRules">Configured rules</span></div><svg class="atc-icon" aria-hidden="true"><use href="#atcRulesIcon"/></svg></div><div class="atc-stat"><div><strong id="atcStatEnabled">0</strong><span class="atc-muted" data-t="enabledRules">Enabled rules</span></div><svg class="atc-icon" aria-hidden="true"><use href="#atcAudioIcon"/></svg></div><div class="atc-stat"><div><strong id="atcStatDevices">0</strong><span class="atc-muted" data-t="devices">Devices</span></div><svg class="atc-icon" aria-hidden="true"><use href="#atcDeviceIcon"/></svg></div></div>
 <div class="atc-heading"><div><h2 data-t="audioRules">Audio rules</h2><p class="atc-muted" data-t="priorityHelp">The first enabled matching rule applies.</p></div><button class="atc-button atc-primary" type="button" id="atcAdd" disabled><span aria-hidden="true">+</span><span data-t="add">Add rule</span></button></div>
 <div id="atcRules" class="atc-rule-grid"></div><div id="atcWarnings" role="status" aria-live="polite"></div>
 <template id="atcEditorTemplate"><fieldset id="atcEditor" class="atc-inline-editor" disabled><div class="atc-heading"><h3 data-t="edit">Edit rule</h3><button type="button" class="atc-button" id="atcCloseEditor" data-t="closeEditor">Close editor</button></div>
@@ -121,26 +127,32 @@
 <div><h4 data-t="devices">Devices</h4><div class="atc-scope-choice"><label><input type="radio" name="atcDeviceScope" id="atcAllDevices" value="all"><span data-t="allDevices">All devices</span></label><label><input type="radio" name="atcDeviceScope" id="atcSelectedDevices" value="selected" checked><span data-t="selectedDevices">Selected devices</span></label></div><p class="atc-muted" id="atcDeviceCount" aria-live="polite"></p><div id="atcDeviceSelection"><div class="atc-field"><label for="atcDeviceSearch" data-t="searchDevices">Search all registrations</label><input type="search" id="atcDeviceSearch" autocomplete="off"></div><div class="atc-field"><label for="atcActivityFilter" data-t="activityFilter">Show activity</label><select id="atcActivityFilter"><option value="30">30 days</option><option value="60">60 days</option><option value="90" selected>90 days</option><option value="180">180 days</option><option value="365">365 days</option><option value="0">All time</option></select></div><p class="atc-muted" data-t="filterHelp">Selected and unknown-activity registrations stay visible. Search includes older registrations.</p><div id="atcDevices" class="atc-picks" role="group" aria-label="Device registrations" tabindex="-1"></div><div id="atcReassignments"></div></div></div>
 <div><h4 data-t="users">Users</h4><div class="atc-scope-choice"><label><input type="radio" name="atcUserScope" id="atcAllUsers" value="all"><span data-t="allUsers">All users</span></label><label><input type="radio" name="atcUserScope" id="atcSelectedUsers" value="selected" checked><span data-t="selectedUsers">Selected users</span></label></div><p class="atc-muted" id="atcUserCount" aria-live="polite"></p><div id="atcUserSelection"><div class="atc-field"><label for="atcUserSearch" data-t="searchUsers">Search users</label><input type="search" id="atcUserSearch" autocomplete="off"></div><div id="atcUsers" class="atc-picks" role="group" aria-label="Users" tabindex="-1"></div></div></div>
 </div></section>
-<section class="atc-editor-section"><h3 data-t="audioOutput">2. Audio output</h3><div class="atc-grid atc-three"><div class="atc-field"><label for="atcCodec" data-t="codec">Target audio format</label><select id="atcCodec"><option value="ac3">Dolby Digital (AC3)</option></select></div><div class="atc-field"><label for="atcChannels" data-t="channels">Maximum channels</label><select id="atcChannels"><option value="1">1 · Mono</option><option value="2">2 · Stereo</option><option value="6">6 · 5.1</option></select></div><div class="atc-field"><label for="atcBitrate" data-t="bitrate">Maximum bitrate (kbit/s)</label><select id="atcBitrate"></select></div></div></section>
-<section class="atc-editor-section"><h3 data-t="audioPreservation">3. Audio preservation</h3><label class="atc-checkline"><input type="checkbox" id="atcPreserve"><span data-t="preserve">Keep compatible Dolby Digital audio</span></label><label class="atc-checkline"><input type="checkbox" id="atcStereo"><span data-t="stereo">Keep mono and stereo audio unchanged</span></label><p class="atc-muted" data-t="policyNote">AC3 does not preserve Atmos. Video settings and native playback permissions remain unchanged.</p></section>
-<details class="atc-disclosure"><summary data-t="advancedRule">4. Advanced options</summary><div class="atc-disclosure-content"><label class="atc-checkline"><input type="checkbox" id="atcRuleDiagnostics"><span data-t="ruleDiagnostics">Detailed rule diagnostics</span></label><p class="atc-muted"><span data-t="ruleReference">Internal rule reference</span>: <span id="atcRuleReference"></span></p></div></details>
+<section class="atc-editor-section"><h3 data-t="inputAudio">2. Input audio</h3><div class="atc-grid">
+<div><label class="atc-checkline"><input type="checkbox" id="atcAllInputCodecs"><span data-t="allInputCodecs">All known input codecs</span></label><div id="atcInputCodecs" class="atc-picks atc-input-picks" role="group" aria-label="Input audio codecs" tabindex="-1"></div></div>
+<div><label class="atc-checkline"><input type="checkbox" id="atcAllInputChannels"><span data-t="allInputChannels">All known input channel counts</span></label><div id="atcInputChannels" class="atc-picks atc-input-picks" role="group" aria-label="Input audio channels" tabindex="-1"></div></div>
+</div><p id="atcLegacyNote" class="atc-muted" data-t="legacyMono" hidden>Migrated rule: mono/stereo remains a first-match native-audio exception.</p></section>
+<section class="atc-editor-section"><h3 data-t="audioOutput">3. Audio output</h3><div class="atc-grid atc-three">
+<div class="atc-field"><label for="atcCodec" data-t="codec">Target audio format</label><select id="atcCodec"></select></div>
+<div class="atc-field"><label for="atcQuality" data-t="quality">Quality mode</label><select id="atcQuality"></select></div>
+<div class="atc-field"><label for="atcChannels" data-t="channels">Maximum channels</label><select id="atcChannels"></select></div>
+<div class="atc-field"><label for="atcBitrate" data-t="bitrate">Maximum bitrate (kbit/s)</label><select id="atcBitrate"></select></div>
+</div><p id="atcCodecHelp" class="atc-muted"></p><p class="atc-muted" data-t="policyNote">Compatible target audio is preferred unchanged. Encoding does not create Atmos or DTS:X. Video and native permissions stay unchanged.</p></section>
 </fieldset></template>
 <details class="atc-disclosure"><summary data-t="deviceOverview">Device registration overview</summary><div class="atc-disclosure-content"><div id="atcDeviceStats" class="atc-mini-stats"></div><p class="atc-muted" data-t="groupHelp">Name groups organize registrations only. Every device ID remains independent.</p><p class="atc-muted" data-t="connectionHelp">Connected means an active, controllable Jellyfin session. Recent activity alone does not prove a live connection.</p><a class="atc-button" href="#/dashboard/devices" data-t="manageDevices">Open Jellyfin device management</a></div></details>
 </section>
 <section id="atcDiagnosticsView" role="tabpanel" aria-labelledby="atcDiagnosticsTab" hidden>
 <div class="atc-heading"><div><h2 data-t="diagnosticsTab">Diagnostics</h2><p class="atc-muted" data-t="diagnosticsIntro">Inspect policy decisions and collect a sanitized report.</p></div></div>
-<div class="atc-stats"><div class="atc-stat"><div><strong id="atcServerVersion">—</strong><span class="atc-muted" data-t="serverVersion">Server plugin version</span></div></div><div class="atc-stat"><div><strong id="atcUiVersion">0.2.6.0</strong><span class="atc-muted" data-t="uiVersionLabel">UI version</span></div></div><div class="atc-stat"><div><strong id="atcSchema">—</strong><span class="atc-muted" data-t="schemaLabel">Configuration schema</span></div></div></div>
-<fieldset id="atcCompatibility" disabled><legend data-t="compatibility">Experimental compatibility</legend><label class="atc-checkline"><input type="checkbox" id="atcTimestampPreservation"><span data-t="timestampPreservation">Experimental Progressive MKV Timestamp Preservation</span></label><p class="atc-muted" data-t="timestampHelp">Experimental feature. Default off. Applies only to validated MKV video copy with audio transcoding. Stop playback before changing this option, save, then start a fresh playback session. Fire TV timeline behavior is unverified.</p></fieldset>
-<fieldset id="atcLogging" disabled><div class="atc-grid"><div class="atc-field"><label for="atcLogLevel" data-t="level">Logging level</label><select id="atcLogLevel"><option>Error</option><option>Warning</option><option>Information</option><option>Debug</option><option>Trace</option></select></div><div class="atc-toolbar"><button type="button" class="atc-button" id="atcDebugPreset" data-t="debugPreset">Development Debug preset</button></div></div>
-<details class="atc-disclosure"><summary data-t="advancedDiagnostics">Advanced diagnostics</summary><div class="atc-disclosure-content"><label class="atc-checkline"><input type="checkbox" id="atcLogMatching"><span data-t="matching">Detailed rule matching</span></label><label class="atc-checkline"><input type="checkbox" id="atcLogProfiles"><span data-t="profiles">Device profile changes</span></label><label class="atc-checkline"><input type="checkbox" id="atcLogResponse"><span data-t="response">Read-only playback response analysis</span></label><label class="atc-checkline"><input type="checkbox" id="atcLogPerformance"><span data-t="performance">Performance measurements</span></label><p class="atc-muted" data-t="loggingNote"></p></div></details></fieldset>
-<p class="atc-muted" data-t="privacy">Diagnostics exclude credentials, full URLs and raw device/user identifiers.</p><div class="atc-toolbar"><button type="button" class="atc-button" id="atcCopyReport" data-t="copyReport">Copy interface report</button></div><details class="atc-disclosure" id="atcReportPanel"><summary data-t="diagnosticReport">Sanitized interface diagnostics</summary><div class="atc-disclosure-content"><p class="atc-muted" data-t="diagnosticHelp"></p><textarea id="atcReport" readonly rows="12" aria-label="Sanitized interface diagnostics"></textarea></div></details>
-</section>
+<div class="atc-stats"><div class="atc-stat"><div><strong id="atcServerVersion">—</strong><span class="atc-muted" data-t="serverVersion">Server plugin version</span></div></div><div class="atc-stat"><div><strong id="atcUiVersion">0.3.0.0</strong><span class="atc-muted" data-t="uiVersionLabel">UI version</span></div></div><div class="atc-stat"><div><strong id="atcSchema">—</strong><span class="atc-muted" data-t="schemaLabel">Configuration schema</span></div></div></div>
+
+<fieldset id="atcLogging" disabled><label class="atc-switch"><input type="checkbox" role="switch" id="atcDebug"><span class="atc-switch-track" aria-hidden="true"></span><span data-t="debugSwitch">Enable Debug Logging</span></label><p class="atc-muted" data-t="debugHelp">All optional plugin diagnostics follow this switch. Real severe errors remain logged. Jellyfin and FFmpeg logging are unchanged.</p></fieldset>
+<section class="atc-panel"><h3 data-t="diagnosticReport">Diagnostic Report</h3><p class="atc-muted" data-t="privacy">No credentials, full URLs or raw device/user IDs.</p><div class="atc-toolbar"><button type="button" class="atc-button" id="atcViewReport" data-t="viewReport">View Report</button><button type="button" class="atc-button" id="atcCopyReport" data-t="copyReport">Copy Report</button></div><div id="atcReportPanel" hidden><textarea id="atcReport" readonly rows="12" aria-label="Sanitized diagnostic report"></textarea></div></section>
+</section><section id="atcCompatibilityView" role="tabpanel" aria-labelledby="atcCompatibilityTab" hidden><fieldset id="atcCompatibility" disabled><legend data-t="compatibility">Experimental compatibility</legend><label class="atc-checkline"><input type="checkbox" id="atcTimestampPreservation"><span data-t="timestampPreservation">Experimental Progressive MKV Timestamp Preservation</span></label><p class="atc-muted" data-t="timestampHelp">Experimental feature. Default off. Applies only to validated MKV video copy with audio transcoding. Stop playback before changing this option, save, then start a fresh playback session. Fire TV timeline behavior is unverified.</p></fieldset></section>
 <footer class="atc-footer"><span class="atc-muted" data-t="saveHelp">Changes apply to the next relevant playback request.</span><div class="atc-toolbar"><button class="atc-button" type="button" id="atcReload" data-t="reload">Reload</button><button class="atc-button atc-primary" type="submit" id="atcSave" disabled data-t="save">Save configuration</button></div></footer>
 </form></div></div>
 <script>
 (function () {
     'use strict';
-    const uiVersion = '0.2.6.0';
+    const uiVersion = '0.3.0.0';
     const candidates = document.querySelectorAll('#ATCConfigPage');
     const page = document.currentScript && document.currentScript.closest('#ATCConfigPage') || candidates[candidates.length - 1];
     if (!page) { console.error('[ATC:UI] interface: missing page root; version=' + uiVersion); return; }
@@ -161,9 +173,13 @@
     Object.assign(words.en,{closeEditor:'Close editor'});Object.assign(words.de,{closeEditor:'Editor schließen'});
     Object.assign(words.en,{compatibility:'Experimental compatibility',timestampPreservation:'Experimental Progressive MKV Timestamp Preservation',timestampHelp:'Experimental feature. Default off. Applies only to validated MKV video copy with audio transcoding. Stop playback before changing this option, save, then start a fresh playback session. Fire TV timeline behavior is unverified.'});
     Object.assign(words.de,{compatibility:'Experimentelle Kompatibilität',timestampPreservation:'Experimentelle Zeitstempelerhaltung für Progressive MKV',timestampHelp:'Experimentelle Funktion. Standardmäßig aus. Gilt nur für validierte MKV-Videokopie mit Audiotranskodierung. Wiedergabe vor dem Umschalten beenden, speichern und eine neue Wiedergabesitzung starten. Fire-TV-Zeitachse noch nicht verifiziert.'});
+    Object.assign(words.en,{inputAudio:'2. Input audio',audioOutput:'3. Audio output',allInputCodecs:'All known input codecs',allInputChannels:'All known input channel counts',quality:'Quality mode',bitrateMode:'Native bitrate parameter',losslessMode:'Lossless',uncompressedMode:'Uncompressed',originalMode:'Native original audio',nativeLimits:'Native limits',noAtcLimits:'No ATC limits',legacyMono:'Migrated rule: mono/stereo remains a first-match native-audio exception. Recreate the rule to remove this legacy exception.',policyNote:'Compatible target audio is preferred unchanged. Encoding does not create Atmos or DTS:X. Original audio leaves native behavior unchanged. Video and native permissions stay unchanged.',debugSwitch:'Enable Debug Logging',debugHelp:'Enables all optional plugin diagnostics after saving. Severe plugin errors and critical initialization failures remain logged when off. Jellyfin and FFmpeg logs are unchanged.',diagnosticReport:'Diagnostic Report',viewReport:'View Report',copyReport:'Copy Report',compatibilityTab:'Compatibility',qualityInvalid:'Select the quality mode supported by the codec.',inputCodecInvalid:'Select at least one input codec or explicitly select All.',inputChannelsInvalid:'Select at least one input channel count or explicitly select All.',unavailableCodec:'Unavailable on this server',inputSummary:'Input',originalHelp:'Original audio: no ATC channel or bitrate limits; native permissions and capabilities decide.'});
+    Object.assign(words.de,{inputAudio:'2. Eingangsaudio',audioOutput:'3. Audioausgabe',allInputCodecs:'Alle bekannten Eingangscodecs',allInputChannels:'Alle bekannten Eingangskanalzahlen',quality:'Qualitätsmodus',bitrateMode:'Nativer Bitratenparameter',losslessMode:'Verlustfrei',uncompressedMode:'Unkomprimiert',originalMode:'Natives Originalaudio',nativeLimits:'Native Grenzen',noAtcLimits:'Keine ATC-Grenzen',legacyMono:'Migrierte Regel: Mono/Stereo bleibt eine First-Match-Ausnahme mit nativem Audio. Zum Entfernen dieser alten Ausnahme die Regel neu erstellen.',policyNote:'Kompatibles Zielaudio bleibt bevorzugt unverändert. Neukodierung erzeugt kein Atmos oder DTS:X. Originalaudio belässt das native Verhalten. Video und native Berechtigungen bleiben unverändert.',debugSwitch:'Debug-Protokollierung aktivieren',debugHelp:'Aktiviert nach dem Speichern alle optionalen Plugin-Diagnosen. Schwere Plugin-Fehler und kritische Initialisierungsfehler werden auch ausgeschaltet protokolliert. Jellyfin- und FFmpeg-Logs bleiben unverändert.',diagnosticReport:'Diagnosebericht',viewReport:'Bericht anzeigen',copyReport:'Bericht kopieren',compatibilityTab:'Kompatibilität',qualityInvalid:'Den vom Codec unterstützten Qualitätsmodus auswählen.',inputCodecInvalid:'Mindestens einen Eingangscodec oder ausdrücklich Alle auswählen.',inputChannelsInvalid:'Mindestens eine Eingangskanalzahl oder ausdrücklich Alle auswählen.',unavailableCodec:'Auf diesem Server nicht verfügbar',inputSummary:'Eingang',originalHelp:'Originalaudio: keine ATC-Kanal- oder Bitratengrenzen; native Fähigkeiten und Berechtigungen entscheiden.'});
+    Object.assign(words.en,{newRule:'Audio rule',sameCodecHelp:'When the source already uses this codec, native audio copy must be allowed; otherwise this policy safely retains native Jellyfin behavior.'});
+    Object.assign(words.de,{newRule:'Audioregel',sameCodecHelp:'Verwendet die Quelle bereits diesen Codec, muss native Audiokopie erlaubt sein; andernfalls bleibt das native Jellyfin-Verhalten sicher erhalten.'});
     let config, rules = [], expandedId = null, devices = [], users = [], loaded = false, dirty = false, busy = false;
     let language = 'en', generation = 0, shown = false, disposed = false, sequence = 0, flushTimer = 0, forwarding = false, serverDiagnostics = true;
-    let validationErrors=[];
+    let validationErrors=[], codecDefinitions=[], inputCodecKeys=[], debugEnabled=false;
     let currentStatus = {key:'loading'}, sessionId;
     let sessionsAvailable=false, serverVersion='unknown';
     const dismissedReassignments=new Set();
@@ -208,13 +224,23 @@
         const element=['atcAudioIcon', 'atcRulesIcon', 'atcDeviceIcon', 'ATCForm', 'atcLanguage', 'atcMaster', 'atcMasterState', 'atcStatus', 'atcDirty', 'atcRulesTab', 'atcDiagnosticsTab', 'atcRulesView', 'atcStatRules', 'atcStatEnabled', 'atcStatDevices', 'atcAdd', 'atcRules', 'atcWarnings', 'atcCloseEditor', 'atcEditor', 'atcName', 'atcEnabled', 'atcAllDevices', 'atcSelectedDevices', 'atcDeviceCount', 'atcDeviceSelection', 'atcDeviceSearch', 'atcActivityFilter', 'atcDevices', 'atcReassignments', 'atcAllUsers', 'atcSelectedUsers', 'atcUserCount', 'atcUserSelection', 'atcUserSearch', 'atcUsers', 'atcCodec', 'atcChannels', 'atcBitrate', 'atcPreserve', 'atcStereo', 'atcRuleDiagnostics', 'atcRuleReference', 'atcDeviceStats', 'atcDiagnosticsView', 'atcServerVersion', 'atcUiVersion', 'atcSchema', 'atcCompatibility', 'atcTimestampPreservation', 'atcLogging', 'atcLogLevel', 'atcDebugPreset', 'atcLogMatching', 'atcLogProfiles', 'atcLogResponse', 'atcLogPerformance', 'atcCopyReport', 'atcReportPanel', 'atcReport', 'atcReload', 'atcSave'].includes(error&&error.atcElement)?error.atcElement:'none';
         return {Kind:kind,Status:httpStatus,Code:code,Frames:frames,Element:element};
     }
-    function diagnostic(event, step, fields) {
+    function diagnostic(event,step,fields) {
+        const critical=event==='error'&&['interface','configuration'].includes(step);
+        if(!debugEnabled&&!critical)return;
         const entry=Object.assign({Event:event,Step:step,Code:'none',Kind:'none',Sequence:++sequence,Status:'unknown',DurationMs:0,Count:0,Schema:0,Frames:[],Element:'none',RulePosition:0,RuleId:null,Field:'none',SelectedDevices:0,SelectedUsers:0,EnabledRules:rules.filter(r=>r.IsEnabled).length,RuleEnabled:null,RulesBefore:rules.length,RulesAfter:rules.length,Dirty:dirty,Result:'none',Reason:'none',AllDevices:false,AllUsers:false},fields||{});
         const line='[ATC:UI] '+JSON.stringify(Object.assign({UiVersion:uiVersion,UiSession:sessionId},entry));
         (event==='error'?console.error:console.info).call(console,line);
-        records.push(line);if(records.length>100)records.shift();
-        const report=page.querySelector('#atcReport');if(report)report.value=records.join('\n');
+        if(debugEnabled){records.push(line);if(records.length>100)records.shift();}
         if(serverDiagnostics){pending.push(entry);if(pending.length>64)pending.shift();if(!flushTimer&&!forwarding)flushTimer=window.setTimeout(flush,750);}
+    }
+    function setDebug(enabled) {
+        debugEnabled=!!enabled;
+        if(!debugEnabled){records.length=0;const critical=pending.filter(e=>e.Event==='error'&&['interface','configuration'].includes(e.Step));pending.splice(0,pending.length,...critical);find('atcReport').value='';}
+    }
+    function report() {
+        const state={Plugin:'Audio Transcoding Control',UiVersion:uiVersion,ServerVersion:serverVersion,Schema:config?.SchemaVersion??'unknown',Loaded:loaded,Dirty:dirty,DebugEnabled:debugEnabled,MasterEnabled:config?.IsEnabled??false,TimestampPreservation:config?.ExperimentalProgressiveMkvTimestampPreservation??false,DeviceRegistrations:devices.length,Users:users.length,HttpStatus:httpStatuses,
+            Rules:rules.map((r,index)=>({Position:index+1,RuleId:r.Id,Enabled:r.IsEnabled,AllDevices:!!r.AllDevices,SelectedDevices:r.DeviceIds.length,AllUsers:!!r.AllUsers,SelectedUsers:r.UserIds.length,TargetCodec:r.TargetCodec,QualityMode:r.QualityMode,MaxChannels:r.MaxAudioChannels,MaxBitrate:r.MaxAudioBitrate,AllInputCodecs:r.AllInputCodecs,InputCodecs:r.InputCodecs,AllInputChannels:r.AllInputChannels,InputChannels:r.InputChannels,LegacyMonoStereoException:!!r.LegacyPreserveMonoStereo})),DetailedEvents:debugEnabled?records:[]};
+        find('atcReport').value=JSON.stringify(state,null,2);return find('atcReport').value;
     }
     async function flush() {
         flushTimer=0;if(!pending.length||forwarding||!serverDiagnostics)return;
@@ -240,27 +266,20 @@
         const master=page.querySelector('#atcMaster');if(master)master.disabled=locked;
         for(const id of ['atcEditor','atcLogging','atcCompatibility']){const field=find(id);if(field)field.disabled=locked;}
         const add=page.querySelector('#atcAdd');if(add)add.disabled=locked||rules.length>=64;
-        const saveButton=page.querySelector('#atcSave');if(saveButton)saveButton.disabled=locked;
+        for(const id of ['atcSave','atcSaveTop'])find(id).disabled=locked;find('atcLanguage').disabled=busy;
         const reload=page.querySelector('#atcReload');if(reload)reload.disabled=busy;
         page.setAttribute('aria-busy',String(busy));
         if(loaded&&!busy){renderRules();suggestions();}else page.querySelectorAll('#atcRules button,#atcRules input').forEach(b=>{b.disabled=true;}); summary();
     }
     function normalize(value) {
-        if(!value||typeof value!=='object'||Number(value.SchemaVersion)!==2)throw problem('invalid-schema');
-        const result=JSON.parse(JSON.stringify(value));
-        if(result.Rules==null)result.Rules=[];
+        if(!value||typeof value!=='object'||Number(value.SchemaVersion)!==3)throw problem('invalid-schema');
+        const result=JSON.parse(JSON.stringify(value));result.Rules??=[];
         if(!Array.isArray(result.Rules)||result.Rules.length>64)throw problem('invalid-configuration');
         for(const rule of result.Rules){
-            if(!rule||typeof rule!=='object'||!validGuid(rule.Id)||typeof rule.Name!=='string')throw problem('invalid-configuration');
-            for(const key of ['DeviceIds','UserIds']){if(rule[key]==null)rule[key]=[];if(!Array.isArray(rule[key])||rule[key].some(v=>typeof v!=='string'))throw problem('invalid-configuration');}
-            if(rule.TargetCodec!=='ac3'||![1,2,6].includes(rule.MaxAudioChannels)||!bitrates.includes(rule.MaxAudioBitrate))throw problem('invalid-configuration');
+            if(!rule||!validGuid(rule.Id)||typeof rule.Name!=='string')throw problem('invalid-configuration');
+            for(const key of ['DeviceIds','UserIds','InputCodecs','InputChannels']){rule[key]??=[];if(!Array.isArray(rule[key]))throw problem('invalid-configuration');}
+            if(!codecDefinitions.some(c=>c.capability.id===rule.TargetCodec))throw problem('invalid-configuration');
         }
-        result.Diagnostics=result.Diagnostics||{};
-        // Persisted Level is a string in this plugin. Also understand native numeric LogLevel values defensively.
-        let level=result.Diagnostics.Level==null?'Information':result.Diagnostics.Level;
-        if(Number.isInteger(level))level=['Trace','Debug','Information','Warning','Error'][level];
-        if(!['Trace','Debug','Information','Warning','Error'].includes(level))throw problem('invalid-log-level');
-        result.Diagnostics.Level=level;
         return result;
     }
     async function http(method,path,body) {
@@ -276,7 +295,7 @@
     async function request(step, action) {
         const start=performance.now();diagnostic('api-start',step);
         try { const result=await action();httpStatuses[step]=result.httpStatus;diagnostic('api-complete',step,{Status:result.httpStatus,DurationMs:Math.min(3600000,Math.round(performance.now()-start))});return result.data; }
-        catch(error){diagnostic('error',step,Object.assign(safeError(error),{DurationMs:Math.min(3600000,Math.round(performance.now()-start))}));throw error;}
+        catch(error){httpStatuses[step]=safeError(error).Status;diagnostic('error',step,Object.assign(safeError(error),{DurationMs:Math.min(3600000,Math.round(performance.now()-start))}));throw error;}
     }
     function ruleCounts(rule,index=indexById(rule.Id)) {return {RuleEnabled:!!rule.IsEnabled,RulePosition:index+1,RuleId:validGuid(rule.Id)?rule.Id:null,SelectedDevices:rule.DeviceIds.length,SelectedUsers:rule.UserIds.length,AllDevices:!!rule.AllDevices,AllUsers:!!rule.AllUsers};}
     function uuid() {
@@ -284,19 +303,40 @@
         const hex = Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
         return hex.slice(0,8)+'-'+hex.slice(8,12)+'-'+hex.slice(12,16)+'-'+hex.slice(16,20)+'-'+hex.slice(20);
     }
-    function newRule() { return { Id:uuid(), Name:t('newRule')+' '+(rules.length+1), IsEnabled:false, DeviceIds:[], AllDevices:false, UserIds:[], AllUsers:false, TargetCodec:'ac3', MaxAudioChannels:6, MaxAudioBitrate:640000, PreserveCompatibleAudio:true, PreserveStereo:true, EnableDiagnostics:true }; }
-
+    function newRule(){return {Id:uuid(),Name:t('newRule')+' '+(rules.length+1),IsEnabled:false,DeviceIds:[],AllDevices:false,UserIds:[],AllUsers:false,TargetCodec:'ac3',QualityMode:'bitrate',MaxAudioChannels:6,MaxAudioBitrate:640000,AllInputCodecs:true,InputCodecs:[],AllInputChannels:true,InputChannels:[],LegacyPreserveMonoStereo:false};}
+    function capability(id){return codecDefinitions.find(c=>c.capability.id===id)?.capability;}
+    function channelLabel(n){return n===0?t('nativeLimits'):n+' · '+({1:'Mono',2:'Stereo',6:'5.1',8:'7.1'}[n]||'');}
+    function modeLabel(mode){return t(({bitrate:'bitrateMode',lossless:'losslessMode',uncompressed:'uncompressedMode',original:'originalMode'})[mode]);}
+    function outputOptions(r,changed=false){
+        const c=capability(r.TargetCodec);if(!c)return;
+        if(changed){r.QualityMode=c.qualityMode;if(!c.channels.includes(r.MaxAudioChannels))r.MaxAudioChannels=c.channels.at(-1)||0;if(!c.bitrates.includes(r.MaxAudioBitrate))r.MaxAudioBitrate=c.bitrates.at(-1)||0;}
+        find('atcCodec').replaceChildren(...codecDefinitions.map(item=>{const c=item.capability,option=new Option(c.name+(item.available?'':' · '+t('unavailableCodec')),c.id);option.disabled=!item.available;return option;}));find('atcCodec').value=r.TargetCodec;
+        find('atcQuality').replaceChildren(new Option(modeLabel(c.qualityMode),c.qualityMode));find('atcQuality').value=r.QualityMode;
+        find('atcChannels').replaceChildren(...(c.channels.length?c.channels:[0]).map(n=>new Option(channelLabel(n),String(n))));find('atcChannels').value=String(r.MaxAudioChannels);find('atcChannels').disabled=c.id==='original';
+        const rates=codecDefinitions.find(v=>v.capability.id===c.id)?.bitratesByChannel?.[String(r.MaxAudioChannels)]||c.bitrates;
+        if(changed&&rates.length&&!rates.includes(r.MaxAudioBitrate))r.MaxAudioBitrate=rates.at(-1);
+        if(c.id==='mp2'&&changed)r.MaxAudioBitrate=rates[0];
+        find('atcBitrate').replaceChildren(...(rates.length?rates:[0]).map(n=>new Option(n?String(n/1000):modeLabel(c.qualityMode),String(n))));find('atcBitrate').value=String(r.MaxAudioBitrate);find('atcBitrate').disabled=c.qualityMode!=='bitrate';
+        find('atcCodecHelp').textContent=c.id==='original'?t('originalHelp'):codecDefinitions.find(v=>v.capability.id===c.id)?.sameCodecRequiresNativeCopy?t('sameCodecHelp'):'';
+    }
+    function inputPicks(r){
+        for(const [id,all,values,keys] of [['atcInputCodecs',r.AllInputCodecs,r.InputCodecs,inputCodecKeys],['atcInputChannels',r.AllInputChannels,r.InputChannels,[1,2,3,4,5,6,7,8]]]){
+            const root=find(id);root.replaceChildren();root.hidden=all;
+            keys.forEach(key=>{const label=node('label','atc-choice-row'),input=node('input');input.type='checkbox';input.value=String(key);input.checked=values.includes(key);label.append(input,node('span','',id==='atcInputChannels'?channelLabel(key):key.toUpperCase()));root.append(label);});
+        }
+        find('atcAllInputCodecs').checked=r.AllInputCodecs;find('atcAllInputChannels').checked=r.AllInputChannels;
+    }
     function node(tag,css,text) {const el=document.createElement(tag);if(css)el.className=css;if(text!==undefined)el.textContent=text;return el;}
     function icon(name='atcAudioIcon') {const el=document.createElementNS('http://www.w3.org/2000/svg','svg');el.classList.add('atc-icon');el.setAttribute('aria-hidden','true');const use=document.createElementNS(el.namespaceURI,'use');use.setAttribute('href','#'+name);el.append(use);return el;}
     function button(label,action,disabled=false,code='rule-action') {
         const el=node('button','atc-button',label);el.type='button';el.setAttribute('aria-label',label);el.disabled=disabled||!loaded||busy;el.dataset.atcAction=code;
         el.addEventListener('click',async event=>{event.preventDefault();event.stopPropagation();const menu=el.closest('.atc-menu');if(menu)menu.open=false;try{await action(event);summary();}catch(error){diagnostic('error','rule',safeError(error));showStatus('interfaceError');}});return el;
     }
-    function view(name,focus=false) {
-        const diagnostics=name==='diagnostics';find('atcRulesView').hidden=diagnostics;find('atcDiagnosticsView').hidden=!diagnostics;
-        for(const [id,on] of [['atcRulesTab',!diagnostics],['atcDiagnosticsTab',diagnostics]]){const tab=find(id);tab.setAttribute('aria-selected',String(on));tab.tabIndex=on?0:-1;if(on&&focus)tab.focus();}
+    function view(name,focus=false){
+        for(const [key,tabId,viewId] of [['rules','atcRulesTab','atcRulesView'],['diagnostics','atcDiagnosticsTab','atcDiagnosticsView'],['compatibility','atcCompatibilityTab','atcCompatibilityView']]){
+            const active=key===name;find(viewId).hidden=!active;find(tabId).setAttribute('aria-selected',String(active));find(tabId).tabIndex=active?0:-1;if(active&&focus)find(tabId).focus();
+        }
     }
-    // ATC presentation helpers begin. Names/activity never become playback identity keys.
     function activityTime(value) {const ms=Date.parse(value||'');return Number.isFinite(ms)&&ms>0?ms:null;}
     function normalizedName(value) {return String(value||'').normalize('NFKC').trim().replace(/\s+/g,' ').toLocaleLowerCase('en');}
     function deviceGroupKey(item) {return normalizedName(item.name)+'\u0000'+normalizedName(item.client);}
@@ -323,7 +363,7 @@
     }
     function summary() {
         find('atcStatRules').textContent=String(rules.length);find('atcStatEnabled').textContent=String(rules.filter(r=>r.IsEnabled).length);find('atcStatDevices').textContent=String(devices.length);
-        find('atcDirty').hidden=!dirty;find('atcMasterState').textContent=t(find('atcMaster').checked?'active':'disabled');
+        find('atcDirty').hidden=!dirty;find('atcSaveTop').hidden=!dirty;find('atcSaveTop').disabled=!loaded||busy;find('atcMasterState').textContent=t(find('atcMaster').checked?'active':'disabled');
         find('atcSchema').textContent=config?String(config.SchemaVersion):'—';find('atcServerVersion').textContent=serverVersion==='unknown'?t('unknownVersion'):serverVersion;
         const days=Number(find('atcActivityFilter').value)||90,cutoff=Date.now()-days*86400000;
         const stats=[['registrations',devices.length],['recentDevices',devices.filter(d=>activityTime(d.activity)!==null&&activityTime(d.activity)>=cutoff).length],['deviceGroups',groupDevices(devices).length],['selectedDeviceIds',new Set(currentRule()?.DeviceIds||[]).size],['inactiveDevices',devices.filter(d=>activityTime(d.activity)!==null&&activityTime(d.activity)<cutoff).length],['unknownDevices',devices.filter(d=>activityTime(d.activity)===null).length],['connectedDevices',devices.filter(d=>d.connected).length]];
@@ -332,13 +372,14 @@
     function axisMatch(rule, value, deviceAxis) { return deviceAxis ? rule.AllDevices || rule.DeviceIds.includes(value) : rule.AllUsers || rule.UserIds.some(v => userKey(v) === value); }
     function nonempty(rule) { return (rule.AllDevices || rule.DeviceIds.length) && (rule.AllUsers || rule.UserIds.length); }
     function covers(earlier, rule) {
+        earlier=earlier.filter(r=>(r.AllInputCodecs||!rule.AllInputCodecs&&rule.InputCodecs.every(c=>r.InputCodecs.includes(c)))&&(r.AllInputChannels||!rule.AllInputChannels&&rule.InputChannels.every(c=>r.InputChannels.includes(c))));
         const ds = rule.AllDevices ? [...new Set(earlier.flatMap(r=>r.DeviceIds)),Symbol('other-device')] : rule.DeviceIds;
         const us = rule.AllUsers ? [...new Set(earlier.flatMap(r=>r.UserIds.map(userKey))),Symbol('other-user')] : rule.UserIds.map(userKey);
         // Bound warning work on very large administrator-created selections. An unproven shadow remains an overlap warning.
         if (ds.length * us.length * earlier.length > 50000) return false;
         return ds.length && us.length && ds.every(d=>us.every(u=>earlier.some(r=>axisMatch(r,d,true)&&axisMatch(r,u,false))));
     }
-    function intersects(a,b) { return (a.AllDevices||b.AllDevices||a.DeviceIds.some(v=>b.DeviceIds.includes(v))) && (a.AllUsers||b.AllUsers||a.UserIds.some(v=>b.UserIds.some(w=>userKey(w)===userKey(v)))); }
+    function intersects(a,b) { return (a.AllDevices||b.AllDevices||a.DeviceIds.some(v=>b.DeviceIds.includes(v))) && (a.AllUsers||b.AllUsers||a.UserIds.some(v=>b.UserIds.some(w=>userKey(w)===userKey(v))))&&(a.AllInputCodecs||b.AllInputCodecs||a.InputCodecs.some(c=>b.InputCodecs.includes(c)||b.InputCodecs.some(d=>c.startsWith(d+'-')||d.startsWith(c+'-'))))&&(a.AllInputChannels||b.AllInputChannels||a.InputChannels.some(c=>b.InputChannels.includes(c))); }
     function warnings() {
         const root=find('atcWarnings'); root.replaceChildren();
         rules.forEach((r,index)=>{
@@ -398,7 +439,7 @@
             const toggle=node('label','atc-switch'),input=node('input');input.type='checkbox';input.setAttribute('role','switch');input.checked=r.IsEnabled;input.disabled=!loaded||busy;input.setAttribute('aria-label',r.Name+' · '+t('enabled'));
             toggle.append(input,node('span','atc-switch-track'),node('span','atc-muted',t(r.IsEnabled?'active':'disabled')));
             input.addEventListener('change',()=>{if(loaded&&!busy)setEnabled(r.Id,input.checked);});top.append(toggle);card.append(top);
-            const output=node('div','atc-output');output.append(icon(),node('strong','',t('targetSummary')),node('span','atc-chip','AC3'),node('span','atc-chip',r.MaxAudioChannels===6?'5.1':r.MaxAudioChannels===2?'Stereo':'Mono'),node('span','atc-chip',(r.MaxAudioBitrate/1000)+' kbit/s'));card.append(output);
+            const output=node('div','atc-output');output.append(icon(),node('strong','',t('codec')),node('span','atc-chip',capability(r.TargetCodec)?.name||r.TargetCodec),node('span','atc-chip',channelLabel(r.MaxAudioChannels)),node('span','atc-chip',r.MaxAudioBitrate?(r.MaxAudioBitrate/1000)+' kbit/s':modeLabel(r.QualityMode)));card.append(output);
             const scopes=node('dl','atc-scopes');scopes.append(node('dt','',t('deviceScope')),node('dd','',scopeText(r,false)),node('dt','',t('userScope')),node('dd','',scopeText(r,true)));card.append(scopes);
             const tools=node('div','atc-toolbar'),edit=button(t(expanded?'closeEditor':'edit'),()=>{actionLog('edit',r);setExpanded(r.Id,true);},false,'edit');edit.setAttribute('aria-expanded',String(expanded));if(expanded)edit.setAttribute('aria-controls','atcEditor');tools.append(edit);
             const menu=node('details','atc-menu'),label=node('summary','','•••');label.setAttribute('aria-label',t('moreActions')+' · '+r.Name);menu.append(label);const actions=node('div','atc-menu-items');
@@ -411,7 +452,7 @@
     function refreshCard(r){
         const card=[...find('atcRules').children].find(c=>c.dataset.ruleId===r.Id);if(!card)return;
         card.querySelector('.atc-card-trigger').textContent=r.Name;const dd=card.querySelectorAll('dd');dd[0].textContent=scopeText(r,false);dd[1].textContent=scopeText(r,true);
-        const chips=card.querySelectorAll('.atc-chip');chips[1].textContent=r.MaxAudioChannels===6?'5.1':r.MaxAudioChannels===2?'Stereo':'Mono';chips[2].textContent=(r.MaxAudioBitrate/1000)+' kbit/s';warnings();summary();
+        const chips=card.querySelectorAll('.atc-chip');chips[0].textContent=capability(r.TargetCodec)?.name||r.TargetCodec;chips[1].textContent=channelLabel(r.MaxAudioChannels);chips[2].textContent=r.MaxAudioBitrate?(r.MaxAudioBitrate/1000)+' kbit/s':modeLabel(r.QualityMode);warnings();summary();
     }
     function filterPicks(id) {
         const isUser=id==='atcUsers',query=find(isUser?'atcUserSearch':'atcDeviceSearch').value,days=isUser?0:Number(find('atcActivityFilter').value);
@@ -470,18 +511,17 @@
     }
     function renderEditor() {
         const r=currentRule();editorRuleId=r?.Id||null;editorElement.disabled=!loaded||busy;if(!r)return;
-        find('atcRuleReference').textContent=r.Id;
+
         find('atcName').value=r.Name;find('atcEnabled').checked=r.IsEnabled;
         find('atcAllDevices').checked=r.AllDevices;find('atcSelectedDevices').checked=!r.AllDevices;find('atcAllUsers').checked=r.AllUsers;find('atcSelectedUsers').checked=!r.AllUsers;
         picks('atcDevices',devices,r.DeviceIds,false);picks('atcUsers',users,r.UserIds,true);
-        find('atcCodec').value=r.TargetCodec;find('atcChannels').value=String(r.MaxAudioChannels);find('atcBitrate').value=String(r.MaxAudioBitrate);
-        find('atcPreserve').checked=r.PreserveCompatibleAudio;find('atcStereo').checked=r.PreserveStereo;find('atcRuleDiagnostics').checked=r.EnableDiagnostics;suggestions();summary();
+        outputOptions(r);inputPicks(r);find('atcLegacyNote').hidden=!r.LegacyPreserveMonoStereo;suggestions();summary();
     }
     function collectEditor() {
         const r=currentRule();if(!loaded||busy||!r||editorRuleId!==r.Id)return;
         const previous=JSON.stringify(r);Object.assign(r,{Name:find('atcName').value,AllDevices:find('atcAllDevices').checked,AllUsers:find('atcAllUsers').checked,
-            DeviceIds:selectedValues('atcDevices'),UserIds:selectedValues('atcUsers'),TargetCodec:find('atcCodec').value,MaxAudioChannels:Number(find('atcChannels').value),MaxAudioBitrate:Number(find('atcBitrate').value),PreserveCompatibleAudio:find('atcPreserve').checked,PreserveStereo:find('atcStereo').checked,EnableDiagnostics:find('atcRuleDiagnostics').checked});
-        selectionState('atcDevices');selectionState('atcUsers');if(previous!==JSON.stringify(r)){dirty=true;actionLog('change',r);}suggestions();refreshCard(r);
+            DeviceIds:selectedValues('atcDevices'),UserIds:selectedValues('atcUsers'),TargetCodec:find('atcCodec').value,MaxAudioChannels:Number(find('atcChannels').value),MaxAudioBitrate:Number(find('atcBitrate').value),QualityMode:find('atcQuality').value,AllInputCodecs:find('atcAllInputCodecs').checked,AllInputChannels:find('atcAllInputChannels').checked,InputCodecs:[...find('atcInputCodecs').querySelectorAll('input:checked')].map(i=>i.value),InputChannels:[...find('atcInputChannels').querySelectorAll('input:checked')].map(i=>Number(i.value))});
+        find('atcInputCodecs').hidden=r.AllInputCodecs;find('atcInputChannels').hidden=r.AllInputChannels;selectionState('atcDevices');selectionState('atcUsers');if(previous!==JSON.stringify(r)){dirty=true;actionLog('change',r);}suggestions();refreshCard(r);
     }
     function validate() {
         const errors=[],ids=new Set();const add=(index,field,code)=>errors.push({index,field,code});
@@ -489,9 +529,15 @@
         rules.forEach((r,index)=>{
             if(!validGuid(r.Id))add(index,'Id','rule-id-missing');else if(ids.has(userKey(r.Id)))add(index,'Id','rule-id-duplicate');ids.add(userKey(r.Id));
             if(!r.Name.trim())add(index,'Name','rule-name-required');else if(r.Name.length>80)add(index,'Name','rule-name-too-long');
-            if(r.TargetCodec!=='ac3')add(index,'TargetCodec','target-codec-unsupported');
-            if(![1,2,6].includes(r.MaxAudioChannels))add(index,'MaxAudioChannels','audio-channels-invalid');
-            if(!bitrates.includes(r.MaxAudioBitrate))add(index,'MaxAudioBitrate','audio-bitrate-invalid');
+            const c=capability(r.TargetCodec);
+            if(!c||c.unsupportedReason)add(index,'TargetCodec','target-codec-unsupported');
+            else{
+                if(r.QualityMode!==c.qualityMode)add(index,'QualityMode','qualityInvalid');
+                if(c.id==='original'?r.MaxAudioChannels!==0:!c.channels.includes(r.MaxAudioChannels))add(index,'MaxAudioChannels','audio-channels-invalid');
+                if(c.qualityMode==='bitrate'?!(codecDefinitions.find(v=>v.capability.id===c.id)?.bitratesByChannel?.[String(r.MaxAudioChannels)]||c.bitrates).includes(r.MaxAudioBitrate):r.MaxAudioBitrate!==0)add(index,'MaxAudioBitrate','audio-bitrate-invalid');
+            }
+            if(r.IsEnabled&&!r.AllInputCodecs&&!r.InputCodecs.length)add(index,'InputCodecs','inputCodecInvalid');
+            if(r.IsEnabled&&!r.AllInputChannels&&!r.InputChannels.length)add(index,'InputChannels','inputChannelsInvalid');
             if(r.DeviceIds.length>256)add(index,'DeviceIds','devices-too-many');
             if(r.UserIds.length>256)add(index,'UserIds','users-too-many');
             if(r.DeviceIds.some(v=>!v.trim()||v.length>512||/[\x00-\x1f]/.test(v)))add(index,'DeviceIds','device-id-invalid');
@@ -499,7 +545,6 @@
             if(r.IsEnabled&&!r.AllDevices&&!r.DeviceIds.length)add(index,'DeviceIds','device-selection-required');
             if(r.IsEnabled&&!r.AllUsers&&!r.UserIds.length)add(index,'UserIds','user-selection-required');
         });
-        if(!['Trace','Debug','Information','Warning','Error'].includes(find('atcLogLevel').value))add(-1,'Diagnostics.Level','logging-level-invalid');
         return errors;
     }
     function renderValidation(errors,focus) {
@@ -507,7 +552,7 @@
         if(focus&&errors.length){view(errors[0].field==='Diagnostics.Level'?'diagnostics':'rules');if(errors[0].index>=0&&currentRule()!==rules[errors[0].index]){collectEditor();expandedId=rules[errors[0].index].Id;renderEditor();renderRules();}}
         for(const root of [page,editorElement]){root.querySelectorAll('.atc-field-error').forEach(e=>e.remove());root.querySelectorAll('[aria-invalid=true]').forEach(e=>{e.removeAttribute('aria-invalid');e.removeAttribute('aria-describedby');e.classList.remove('atc-invalid');});}
         page.querySelectorAll('.atc-card').forEach(card=>card.classList.toggle('atc-invalid',errors.some(e=>e.index===Number(card.dataset.rulePosition))));
-        const fields={Id:'atcName',Name:'atcName',TargetCodec:'atcCodec',MaxAudioChannels:'atcChannels',MaxAudioBitrate:'atcBitrate',DeviceIds:'atcDevices',UserIds:'atcUsers','Diagnostics.Level':'atcLogLevel',Rules:'atcAdd'};
+        const fields={Id:'atcName',Name:'atcName',TargetCodec:'atcCodec',MaxAudioChannels:'atcChannels',MaxAudioBitrate:'atcBitrate',QualityMode:'atcQuality',InputCodecs:'atcInputCodecs',InputChannels:'atcInputChannels',DeviceIds:'atcDevices',UserIds:'atcUsers','Diagnostics.Level':'atcLogLevel',Rules:'atcAdd'};
         const grouped=new Map();for(const error of errors.filter(e=>e.index===indexById(expandedId)||e.index===-1)){const id=fields[error.field];if(!grouped.has(id))grouped.set(id,[]);grouped.get(id).push(t(error.code));}
         for(const [id,messages] of grouped){const element=find(id),note=document.createElement('p');note.className='atc-field-error';note.id=id+'Error';note.setAttribute('role','alert');note.textContent=messages.join(' ');element.setAttribute('aria-invalid','true');element.setAttribute('aria-describedby',note.id);element.classList.add('atc-invalid');element.insertAdjacentElement('afterend',note);}
         if(focus&&errors.length){const first=find(fields[errors[0].field]);first.focus();first.scrollIntoView({block:'nearest'});}
@@ -522,14 +567,16 @@
                 request('configuration',()=>http('GET','Plugins/'+pluginId+'/Configuration')),
                 request('devices',()=>http('GET','Devices')),
                 request('users',()=>http('GET','Users')),
-                request('plugin-version',()=>http('GET','Plugins')),request('sessions',()=>http('GET','Sessions'))
+                request('plugin-version',()=>http('GET','Plugins')),request('sessions',()=>http('GET','Sessions')),request('capabilities',()=>http('GET','AudioTranscodingControl/Capabilities'))
             ]);
             if(ticket!==generation||disposed){diagnostic('initialization-aborted','interface',{Code:'hidden'});return;}
+            if(result[0].status==='fulfilled'&&result[0].value?.SchemaVersion===3){setDebug(result[0].value.EnableDebugLogging===true);diagnostic('initialization-start','interface',{Code:cause});}
             const steps=['configuration','devices','users'];
             const errors=result.slice(0,3).flatMap((item,index)=>item.status==='rejected'?[{key:errorKey(steps[index]),status:safeError(item.reason).Status,code:safeError(item.reason).Code}]:[]);
             if(errors.length){showStatus('interfaceError',errors);return;}
+            if(result[5].status!=='fulfilled'||!Array.isArray(result[5].value?.codecs)){fail('interface',problem('invalid-response'));return;}codecDefinitions=result[5].value.codecs;inputCodecKeys=result[5].value.inputCodecs;
             let nextConfig,nextDevices,nextUsers;
-            try {nextConfig=normalize(result[0].value);diagnostic('configuration-processed','configuration',{Schema:2,Count:nextConfig.Rules.length});}
+            try {nextConfig=normalize(result[0].value);diagnostic('configuration-processed','configuration',{Schema:3,Count:nextConfig.Rules.length});}
             catch(error){fail('configuration',error);return;}
             try {
                 const data=result[1].value;
@@ -546,10 +593,9 @@
             config=nextConfig;devices=nextDevices;users=nextUsers;rules=config.Rules;
             const plugins=result[3].status==='fulfilled'&&Array.isArray(result[3].value)?result[3].value:[];const installed=plugins.find(p=>userKey(p.Id)===userKey(pluginId));serverVersion=installed&&/^\d{1,3}(\.\d{1,3}){3}$/.test(installed.Version)?installed.Version:'unknown';
             language=config.UiLanguage==='de'?'de':'en';find('atcLanguage').value=language;localize();
-            find('atcTimestampPreservation').checked=config.ExperimentalProgressiveMkvTimestampPreservation===true;find('atcMaster').checked=!!config.IsEnabled;const log=config.Diagnostics;
-            find('atcLogLevel').value=log.Level;find('atcLogMatching').checked=!!log.DetailedRuleMatching;find('atcLogProfiles').checked=!!log.DeviceProfileChanges;find('atcLogResponse').checked=!!log.PlaybackResponseAnalysis;find('atcLogPerformance').checked=!!log.PerformanceMeasurements;
+            find('atcTimestampPreservation').checked=config.ExperimentalProgressiveMkvTimestampPreservation===true;find('atcMaster').checked=!!config.IsEnabled;find('atcDebug').checked=!!config.EnableDebugLogging;setDebug(config.EnableDebugLogging);
             expandedId=null;loaded=true;dirty=false;renderValidation([],false);rules.forEach((rule,index)=>diagnostic('selection-restored','configuration',ruleCounts(rule,index)));renderEditor();renderRules();showStatus('ready');
-            diagnostic('rendered','interface',{Count:rules.length,Schema:2});diagnostic('initialization-complete','interface',{Code:'ready',Schema:2});
+            diagnostic('rendered','interface',{Count:rules.length,Schema:3});diagnostic('initialization-complete','interface',{Code:'ready',Schema:3});
         } catch(error){if(ticket===generation&&!disposed)fail('interface',error);}
         finally{if(ticket===generation&&!disposed){busy=false;availability();}}
     }
@@ -558,50 +604,51 @@
         const errors=validate();renderValidation(errors,true);if(errors.length){status(t('validationSummary')+' '+errors.map(e=>(e.index>=0?t('ruleLabel')+' '+(e.index+1)+': ':'')+t(e.code)).join(' '));errors.forEach(e=>diagnostic('validation','save',Object.assign({Code:e.code,Field:e.field,Result:'rejected',Reason:'validation-failed'},e.index>=0?ruleCounts(rules[e.index],e.index):{})));return;}
         const edited=JSON.parse(JSON.stringify(rules));
         const master=find('atcMaster').checked,selectedLanguage=language,preserveTimestamps=find('atcTimestampPreservation').checked;
-        const diagnostics={Level:find('atcLogLevel').value,DetailedRuleMatching:find('atcLogMatching').checked,DeviceProfileChanges:find('atcLogProfiles').checked,PlaybackResponseAnalysis:find('atcLogResponse').checked,PerformanceMeasurements:find('atcLogPerformance').checked};
-        busy=true;availability();showStatus('saving');
+        const debug=find('atcDebug').checked;
+        const ticket=++generation;busy=true;availability();showStatus('saving');
         let step='save-configuration';
         try {
             const client=apiClient();const current=normalize(await request(step,()=>http('GET','Plugins/'+pluginId+'/Configuration')));
-            current.IsEnabled=master;current.ExperimentalProgressiveMkvTimestampPreservation=preserveTimestamps;current.Rules=edited;current.SchemaVersion=2;current.UiLanguage=selectedLanguage;current.Diagnostics=diagnostics;
+            if(ticket!==generation||disposed)return;
+            current.IsEnabled=master;current.ExperimentalProgressiveMkvTimestampPreservation=preserveTimestamps;current.Rules=edited;current.SchemaVersion=3;current.UiLanguage=selectedLanguage;current.EnableDebugLogging=debug;delete current.Diagnostics;
             step='save';await request(step,()=>http('POST','Plugins/'+pluginId+'/Configuration',current));
-            config=current;dirty=false;showStatus('saved');diagnostic('save-complete','save',{Code:'saved',Count:rules.length,EnabledRules:rules.filter(r=>r.IsEnabled).length,Schema:2,Status:httpStatuses.save||'unknown'});rules.forEach((rule,index)=>diagnostic('selection-saved','save',ruleCounts(rule,index)));
-        } catch(error){const safe=safeError(error);showStatus('saveError',[{key:'saveError',status:safe.Status,code:safe.Code}]);diagnostic('error',step,safe);}
-        finally{busy=false;availability();}
+            if(ticket!==generation||disposed)return;
+            config=current;setDebug(debug);dirty=false;showStatus('saved');diagnostic('save-complete','save',{Code:'saved',Count:rules.length,EnabledRules:rules.filter(r=>r.IsEnabled).length,Schema:3,Status:httpStatuses.save||'unknown'});rules.forEach((rule,index)=>diagnostic('selection-saved','save',ruleCounts(rule,index)));
+        } catch(error){if(ticket===generation&&!disposed){const safe=safeError(error);showStatus('saveError',[{key:'saveError',status:safe.Status,code:safe.Code}]);diagnostic('error',step,safe);}}
+        finally{if(ticket===generation&&!disposed){busy=false;availability();}}
     }
     function initialize() {
 
-        for(const [id,name] of [['atcRulesTab','rules'],['atcDiagnosticsTab','diagnostics']]){
+        for(const [id,name] of [['atcRulesTab','rules'],['atcDiagnosticsTab','diagnostics'],['atcCompatibilityTab','compatibility']]){
             listen(find(id),'click',()=>{view(name);diagnostic('control','interface',{Code:'tab-'+name});});
-            listen(find(id),'keydown',event=>{if(['ArrowLeft','ArrowRight','Home','End'].includes(event.key)){event.preventDefault();view(event.key==='Home'?'rules':event.key==='End'?'diagnostics':name==='rules'?'diagnostics':'rules',true);}});
+            listen(find(id),'keydown',event=>{if(['ArrowLeft','ArrowRight','Home','End'].includes(event.key)){event.preventDefault();const tabs=['rules','diagnostics','compatibility'];view(event.key==='Home'?'rules':event.key==='End'?'compatibility':tabs[(tabs.indexOf(name)+(event.key==='ArrowRight'?1:2))%3],true);}});
         }
         try{const value=window.localStorage.getItem('atc.deviceActivityDays');if(['0','30','60','90','180','365'].includes(value))find('atcActivityFilter').value=value;}catch(_){/* presentation preference only */}
         listen(find('atcActivityFilter'),'change',()=>{try{window.localStorage.setItem('atc.deviceActivityDays',find('atcActivityFilter').value);}catch(_){}filterPicks('atcDevices');suggestions();summary();diagnostic('control','devices',{Code:'activity-filter'});});
         sessionId=uuid();diagnostic('script-start','interface',{Code:'script'});
         // Register recovery first; the remaining fields may fail independently of API loading.
         listen(find('atcReload'),'click',()=>{diagnostic('reload','interface',{Code:'reload'});if(!dirty||window.confirm(t('reloadConfirm')))load('reload');});
-        listen(find('atcCopyReport'),'click',async()=>{
+        listen(find('atcViewReport'),'click',()=>{report();find('atcReportPanel').hidden=!find('atcReportPanel').hidden;});
+        listen(find('atcCopyReport'),'click',async()=>{report();
             if(navigator.clipboard&&window.isSecureContext){try{await navigator.clipboard.writeText(find('atcReport').value);status(t('copied'));return;}catch(_){/* manual copy remains available */}}
-            find('atcReportPanel').open=true;find('atcReport').focus();find('atcReport').select();status(t('selectReport'));
+            find('atcReportPanel').hidden=false;find('atcReport').focus();find('atcReport').select();status(t('selectReport'));
         });
         listen(find('atcLanguage'),'change',()=>{language=find('atcLanguage').value==='de'?'de':'en';localize();dirty=loaded;summary();diagnostic('changed','settings',{Code:'language'});if(loaded){renderEditor();renderRules();}});
         listen(page,'click',event=>{const button=event.target.closest('button');if(!button||!page.contains(button))return;
-            const codes={atcAdd:'add',atcReload:'reload',atcDebugPreset:'debug-preset',atcSave:'save',atcCopyReport:'copy-report'};
+            const codes={atcAdd:'add',atcReload:'reload',atcSave:'save',atcSaveTop:'save',atcViewReport:'view-report',atcCopyReport:'copy-report'};
             if(codes[button.id])diagnostic('control','interface',{Code:codes[button.id]});
         });
         listen(page,'keydown',event=>{if(event.key==='Escape'){page.querySelectorAll('.atc-menu[open]').forEach(menu=>{menu.open=false;menu.querySelector('summary').focus();});}});
         listen(page,'pageshow',()=>{diagnostic('page-show','lifecycle',{Code:'pageshow'});if(shown&&!dirty)load('pageshow');else if(!loaded&&!busy)load('pageshow');else if(dirty)diagnostic('initialization-aborted','interface',{Code:'unsaved-retained'});shown=true;});
         listen(page,'pagebeforehide',()=>{diagnostic('page-hide','lifecycle',{Code:'hidden'});if(busy){generation++;busy=false;loaded=false;availability();}flush();});
         listen(page,'pagedestroy',dispose);
-        find('atcBitrate').replaceChildren();
-        bitrates.forEach(rate=>find('atcBitrate').add(new Option(String(rate/1000),String(rate))));
-        listen(find('atcEditor'),'input',event=>{if(event.target.id==='atcActivityFilter')return;if(event.target.id==='atcDeviceSearch'||event.target.id==='atcUserSearch'){filterPicks(event.target.id==='atcDeviceSearch'?'atcDevices':'atcUsers');return;}collectEditor();});
+
+        listen(find('atcEditor'),'input',event=>{if(event.target.tagName==='SELECT'||event.target.id==='atcActivityFilter')return;if(event.target.id==='atcDeviceSearch'||event.target.id==='atcUserSearch'){filterPicks(event.target.id==='atcDeviceSearch'?'atcDevices':'atcUsers');return;}collectEditor();});
         listen(find('atcCloseEditor'),'click',()=>setExpanded(expandedId,true));
-        listen(find('atcEditor'),'change',event=>{if(event.target.id==='atcEnabled'){setEnabled(expandedId,event.target.checked);return;}if(event.target.id==='atcActivityFilter')return;if(event.target.type==='search'){diagnostic('control','rule',{Code:'filter'});return;}collectEditor();});
-        for(const id of ['atcTimestampPreservation','atcMaster','atcLogLevel','atcLogMatching','atcLogProfiles','atcLogResponse','atcLogPerformance'])listen(find(id),'change',()=>{if(!loaded||busy)return;dirty=true;summary();diagnostic('changed','settings',{Code:id==='atcTimestampPreservation'?'timestamp-preservation':id==='atcMaster'?'master':'logging'});});
+        listen(find('atcEditor'),'change',event=>{if(['atcCodec','atcChannels'].includes(event.target.id)){const r=currentRule();if(!r)return;if(event.target.id==='atcCodec')r.TargetCodec=event.target.value;else r.MaxAudioChannels=Number(event.target.value);outputOptions(r,true);dirty=true;}if(event.target.id==='atcEnabled'){setEnabled(expandedId,event.target.checked);return;}if(event.target.id==='atcActivityFilter')return;if(event.target.type==='search'){diagnostic('control','rule',{Code:'filter'});return;}collectEditor();});
+        for(const id of ['atcTimestampPreservation','atcMaster','atcDebug'])listen(find(id),'change',()=>{if(!loaded||busy)return;if(id==='atcDebug'&&!find(id).checked)setDebug(false);dirty=true;summary();diagnostic('changed','settings',{Code:id==='atcTimestampPreservation'?'timestamp-preservation':id==='atcMaster'?'master':'logging'});});
         listen(find('atcAdd'),'click',()=>{if(!loaded||busy||rules.length>=64)return;collectEditor();const before=rules.length,r=newRule();rules.push(r);dirty=true;setExpanded(r.Id,true);actionLog('add',r,'succeeded',before);view('rules');});
-        listen(find('atcDebugPreset'),'click',()=>{if(!loaded||busy)return;find('atcLogLevel').value='Debug';for(const id of ['atcLogMatching','atcLogProfiles','atcLogResponse','atcLogPerformance'])find(id).checked=true;dirty=true;summary();diagnostic('changed','settings',{Code:'debug-preset'});});
-        listen(find('ATCForm'),'submit',save);
+        listen(find('ATCForm'),'submit',save);listen(find('atcSaveTop'),'click',save);
         diagnostic('handlers-registered','interface',{Count:listeners.length});availability();
         load('script');
     }
