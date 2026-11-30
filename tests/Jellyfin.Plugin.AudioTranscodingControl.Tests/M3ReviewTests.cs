@@ -23,6 +23,8 @@ namespace Jellyfin.Plugin.AudioTranscodingControl.Tests;
 
 public sealed class M3ReviewTests
 {
+    [Fact]public void PinnedHostIdentityIsRecognized()=>Assert.True(PlaybackInfoActionFilter.IsHostCompatible,
+        typeof(MediaBrowser.Controller.Library.IUserManager).Assembly.GetName().Version+" / "+typeof(Jellyfin.Api.Models.MediaInfoDtos.PlaybackInfoDto).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion);
     [Theory]
     [InlineData(0, "bad")][InlineData(0, "0")][InlineData(0, "-1")][InlineData(0, "")]
     [InlineData(1, "bad")][InlineData(1, "0")][InlineData(1, "-1")][InlineData(1, "2147483648")]

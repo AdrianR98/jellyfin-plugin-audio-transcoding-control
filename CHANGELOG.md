@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.4.0 — M4 candidate, unpublished
+
+- Share source and the 102 existing tests between net9/Jellyfin 10.11.11 and net10/Jellyfin 12.4.0; add a pinned-host identity check. Retain schema 3 and existing security/policy behavior.
+- Adapt the test host constructor and use regular token-header authentication in the dashboard. Add isolated SDK/server preparation and per-platform lock/output files.
+- Package a native ATC tile image based on the existing SVG; no web-style injection.
+- Retain Timestamp Preservation: native 12.4/FFmpeg 8.1.3 reproduces the audio/video timestamp-domain mismatch; native CopyTimestamps preserves the source timeline in server tests. Hardware acceptance on 12 remains pending.
+- Prepare paired 0.4.0.0/net9 and 0.4.0.1/net10 versions under the same GUID. Native catalog checks exclude the 12 build on 10.11.11. No public catalog activation or release.
+
 ## 0.3.0 — M3 regular release
 
 - Central native codec registry, manual targets and explicit input codec/channel filters; no automatic target or fallback list.

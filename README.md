@@ -52,6 +52,8 @@ All M3 runtime/browser work uses an isolated server. No productive installation,
 
 ## Build and checks
 
+The unpublished **M4 / 0.4.0 candidate** supports separate builds for pinned Jellyfin 10.11.11 (net9, assembly 0.4.0.0) and officially verified stable Jellyfin 12.4.0 (net10, assembly 0.4.0.1), from the same source. Use `./scripts/build-jellyfin12.ps1 -Test` for the local SDK/server preparation and 12-target tests, then `./scripts/package.ps1 -JellyfinPlatform 12 -OutputDirectory ./work/package12`. Existing build/test scripts default to 10.11.11; packaging accepts `-JellyfinPlatform 10`. No test server is started by the build scripts. Native icon, timestamp investigation, package hashes, manifest ordering and limits are documented in [M4 acceptance](docs/m4.0.md). The public catalog remains on v0.3.0.
+
 The portable download supplies a version-checked compile-time API reference under ignored `.local/`; it is not a required production environment or an additional installed server. No server is started by these commands:
 
 ```powershell

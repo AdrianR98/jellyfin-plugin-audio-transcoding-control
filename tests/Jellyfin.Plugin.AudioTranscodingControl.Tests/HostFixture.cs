@@ -108,7 +108,13 @@ internal sealed class HostFixture
             _ => throw new NotSupportedException(m.Name),
         });
         services.AddSingleton(users).AddSingleton(library).AddSingleton(sources).AddSingleton(encoder).AddSingleton(config).AddSingleton(network).AddSingleton(devices);
+#if JELLYFIN12
+        var host=Stub<MediaBrowser.Controller.IServerApplicationHost>((m,a)=>m.Name=="get_ApplicationVersion"?new Version(12,4,0):throw new NotSupportedException(m.Name));
+        services.AddSingleton(host);
+        services.AddSingleton(new MediaInfoHelper(users, library, sources, encoder, config, NullLogger<MediaInfoHelper>.Instance, network, devices, host));
+#else
         services.AddSingleton(new MediaInfoHelper(users, library, sources, encoder, config, NullLogger<MediaInfoHelper>.Instance, network, devices));
+#endif
     }
 
     internal static void RegisterUnusedHostServices(IServiceCollection services)

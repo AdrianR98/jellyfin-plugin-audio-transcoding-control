@@ -1,0 +1,246 @@
+{
+  "versions": {
+    "jellyfin10": "10.11.11",
+    "jellyfin12": "12.4.0",
+    "sdk10": "10.0.404",
+    "net9": "9.0.201",
+    "ffmpeg12": "8.1.3-Jellyfin"
+  },
+  "tests": {
+    "net9": {
+      "passed": 103,
+      "failed": 0
+    },
+    "net10": {
+      "passed": 103,
+      "failed": 0
+    }
+  },
+  "source10": "1fbd8739292cce610231be93daf43368733edf63",
+  "api12InformationalRevision": "83d0d0e7f76e23e2e085c8ff67d28b772d35967d",
+  "api12SHA256": "6a960ae661b4cd9a902395889892217fecb18a9eca1ed724a7deeb2067964fe5",
+  "portable12SHA256": "d62b5b30390213680fd1fae5484082ae27b2a778cfd40a473ad7b1e4147d75a6",
+  "pluginLoads": [
+    {
+      "platform": "12",
+      "version": "0.4.0.1",
+      "nativePluginActive": true,
+      "schema3ConfigurationBytesPreserved": true,
+      "nativeIconHTTP": 200,
+      "iconBytesIdentical": true,
+      "regularTokenHeaderHTTP": 200
+    },
+    {
+      "platform": "10",
+      "version": "0.4.0.0",
+      "nativePluginActive": true,
+      "schema3ConfigurationBytesPreserved": true,
+      "nativeIconHTTP": 200,
+      "iconBytesIdentical": true,
+      "regularTokenHeaderHTTP": 200
+    }
+  ],
+  "timestampComparison12": [
+    {
+      "policyEnabled": false,
+      "timestampPreservation": false,
+      "startSeconds": 6.0,
+      "audio": "aac",
+      "channels": 6,
+      "bitrate": null,
+      "video": "copy",
+      "copyts": false,
+      "asetpts": true,
+      "firstPackets": {
+        "audio": {
+          "codec_type": "audio",
+          "pts_time": "-0.043000",
+          "dts_time": "-0.043000",
+          "side_data_list": [
+            {
+              "side_data_type": "Skip Samples",
+              "skip_samples": 2048,
+              "discard_padding": 0,
+              "skip_reason": 0,
+              "discard_reason": 0
+            }
+          ]
+        },
+        "video": {
+          "codec_type": "video",
+          "pts_time": "5.984000",
+          "dts_time": "5.984000"
+        }
+      }
+    },
+    {
+      "policyEnabled": true,
+      "timestampPreservation": false,
+      "startSeconds": 6.0,
+      "audio": "ac3",
+      "channels": 6,
+      "bitrate": "640000",
+      "video": "copy",
+      "copyts": false,
+      "asetpts": true,
+      "firstPackets": {
+        "audio": {
+          "codec_type": "audio",
+          "pts_time": "-0.005000",
+          "dts_time": "-0.005000",
+          "side_data_list": [
+            {
+              "side_data_type": "Skip Samples",
+              "skip_samples": 256,
+              "discard_padding": 0,
+              "skip_reason": 0,
+              "discard_reason": 0
+            }
+          ]
+        },
+        "video": {
+          "codec_type": "video",
+          "pts_time": "5.984000",
+          "dts_time": "5.984000"
+        }
+      }
+    },
+    {
+      "policyEnabled": true,
+      "timestampPreservation": true,
+      "startSeconds": 6.0,
+      "audio": "ac3",
+      "channels": 6,
+      "bitrate": "640000",
+      "video": "copy",
+      "copyts": true,
+      "asetpts": false,
+      "firstPackets": {
+        "audio": {
+          "codec_type": "audio",
+          "pts_time": "6.011000",
+          "dts_time": "6.011000",
+          "side_data_list": [
+            {
+              "side_data_type": "Skip Samples",
+              "skip_samples": 256,
+              "discard_padding": 0,
+              "skip_reason": 0,
+              "discard_reason": 0
+            }
+          ]
+        },
+        "video": {
+          "codec_type": "video",
+          "pts_time": "6.000000",
+          "dts_time": "6.000000"
+        }
+      }
+    },
+    {
+      "policyEnabled": true,
+      "timestampPreservation": true,
+      "startSeconds": 2.0,
+      "audio": "ac3",
+      "channels": 6,
+      "bitrate": "640000",
+      "video": "copy",
+      "copyts": true,
+      "asetpts": false,
+      "firstPackets": {
+        "audio": {
+          "codec_type": "audio",
+          "pts_time": "2.011000",
+          "dts_time": "2.011000",
+          "side_data_list": [
+            {
+              "side_data_type": "Skip Samples",
+              "skip_samples": 256,
+              "discard_padding": 0,
+              "skip_reason": 0,
+              "discard_reason": 0
+            }
+          ]
+        },
+        "video": {
+          "codec_type": "video",
+          "pts_time": "2.000000",
+          "dts_time": "2.000000"
+        }
+      }
+    }
+  ],
+  "resume": [
+    {
+      "platform": "12",
+      "forwardSeekTicks": 1080330000,
+      "backwardSeekTicks": 305000000,
+      "audio": "ac3",
+      "channels": 6,
+      "bitrate": 640000,
+      "video": "hevc-copy",
+      "nativeStoredResumeTicks": 1200000000,
+      "resumeThresholdsUnchanged": true,
+      "hardwareTimelineVerified": false
+    },
+    {
+      "platform": "10",
+      "forwardSeekTicks": 1080330000,
+      "backwardSeekTicks": 305000000,
+      "audio": "ac3",
+      "channels": 6,
+      "bitrate": 640000,
+      "video": "hevc-copy",
+      "nativeStoredResumeTicks": 1200000000,
+      "resumeThresholdsUnchanged": true,
+      "hardwareTimelineVerified": false
+    }
+  ],
+  "catalog": [
+    {
+      "platform": "10",
+      "nativeCatalogHighestEligibleVersion": "0.4.0.0",
+      "jellyfin12BuildVisible": false,
+      "catalogImageUrlPresent": true
+    },
+    {
+      "platform": "12",
+      "nativeCatalogHighestEligibleVersion": "0.4.0.1",
+      "jellyfin12BuildVisible": true,
+      "catalogImageUrlPresent": true
+    }
+  ],
+  "packages": [
+    {
+      "Package": "Jellyfin.Plugin.AudioTranscodingControl-0.4.0-jellyfin-10.11.11.zip",
+      "MD5": "176b67624ee1301f20a7a41ca08b94d4",
+      "SHA256": "df47d343f5bae3e820891eb229e6002aeac983800f707c96a3dec82513c870bf",
+      "Entries": [
+        "atc.png",
+        "Jellyfin.Plugin.AudioTranscodingControl.dll",
+        "LICENSE",
+        "meta.json",
+        "package-manifest.json",
+        "THIRD-PARTY-NOTICES.md"
+      ],
+      "CoreDllsIncluded": false
+    },
+    {
+      "Package": "Jellyfin.Plugin.AudioTranscodingControl-0.4.0-jellyfin-12.4.0.zip",
+      "MD5": "8d2aa0061a3039e7d8c38ef2b0f25df0",
+      "SHA256": "15b0521be62deeb353f8e431d269597f29322a41c412022ee44ca3484a0d2f7b",
+      "Entries": [
+        "atc.png",
+        "Jellyfin.Plugin.AudioTranscodingControl.dll",
+        "LICENSE",
+        "meta.json",
+        "package-manifest.json",
+        "THIRD-PARTY-NOTICES.md"
+      ],
+      "CoreDllsIncluded": false
+    }
+  ],
+  "productionUntouched": true,
+  "testServersStopped": true,
+  "hardware12Verified": false
+}

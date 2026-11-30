@@ -1,0 +1,101 @@
+[
+  {
+    "category": "General",
+    "guid": "c48a5098-04e0-4de5-a46c-8adae788f91b",
+    "name": "Jellyfin Audio Transcoding Control",
+    "description": "Experimental manual device/user audio policies with explicit input filters, native dashboard and sanitized diagnostics. Disabled by default; native capabilities and permissions remain authoritative.",
+    "overview": "Manual multi-codec audio policies with explicitly scoped ordered rules.",
+    "owner": "AdrianR98",
+    "versions": [
+      {
+        "version": "0.4.0.1",
+        "targetAbi": "12.4.0.0",
+        "sourceUrl": "https://github.com/AdrianR98/jellyfin-plugin-audio-transcoding-control/releases/download/v0.4.0/Jellyfin.Plugin.AudioTranscodingControl-0.4.0-jellyfin-12.4.0.zip",
+        "checksum": "8d2aa0061a3039e7d8c38ef2b0f25df0",
+        "timestamp": "2026-12-01T00:00:00Z",
+        "changelog": "M4 isolated acceptance candidate"
+      },
+      {
+        "version": "0.4.0.0",
+        "targetAbi": "10.11.11.0",
+        "sourceUrl": "https://github.com/AdrianR98/jellyfin-plugin-audio-transcoding-control/releases/download/v0.4.0/Jellyfin.Plugin.AudioTranscodingControl-0.4.0-jellyfin-10.11.11.zip",
+        "checksum": "176b67624ee1301f20a7a41ca08b94d4",
+        "timestamp": "2026-12-01T00:00:00Z",
+        "changelog": "M4 isolated acceptance candidate"
+      },
+      {
+        "version": "0.3.0.0",
+        "changelog": "M3 manual multi-codec targets and explicit input codec/channel filters; schema 3 preserves rules and legacy mono/stereo first-match exceptions. Registry-driven dashboard, global default-off Debug, compact report and separate Compatibility view. Verified native MKV/HLS paths; native same-codec, layout and bitrate restrictions apply. Independent review and scoped Fire TV/receiver/timeline/subtitle acceptance completed on 2026-12-01; no universal compatibility or full DV7 enhancement-layer claim.",
+        "targetAbi": "10.11.11.0",
+        "sourceUrl": "https://github.com/AdrianR98/jellyfin-plugin-audio-transcoding-control/releases/download/v0.3.0/Jellyfin.Plugin.AudioTranscodingControl-0.3.0.zip",
+        "checksum": "0123fca4690d4383fb2f1e8103da7269",
+        "timestamp": "2026-11-30T23:19:18Z"
+      },
+      {
+        "version": "0.2.6.0",
+        "changelog": "Optional Experimental Progressive MKV Timestamp Preservation, disabled by default, uses only the native CopyTimestamps parameter on validated audio-transcoding/video-copy MKV requests. Existing permissions, audio policy and identity binding unchanged. Stop playback and open a fresh session after toggling; native cache keys omit the option. Fire TV timeline, resume, receiver and Dolby Vision compatibility remain unconfirmed pending manual validation. Existing 56 tests passed. Same GUID/schema and sequential catalog.",
+        "targetAbi": "10.11.11.0",
+        "sourceUrl": "https://github.com/AdrianR98/jellyfin-plugin-audio-transcoding-control/releases/download/v0.2.6/Jellyfin.Plugin.AudioTranscodingControl-0.2.6.zip",
+        "checksum": "d84089fa9c9faaa9790161aacd7c7f8b",
+        "timestamp": "2026-11-30T11:36:44Z"
+      },
+      {
+        "version": "0.2.5.0",
+        "changelog": "Inline full-width expandable rule cards with retained unsaved edits. Fix covered overflow actions, stable-ID deletion and native confirmation. Separate management from activation/save validation; preserve disabled drafts and empty rule lists. Add bounded action diagnostics. Playback, identity binding, permissions and video processing unchanged.",
+        "targetAbi": "10.11.11.0",
+        "sourceUrl": "https://github.com/AdrianR98/jellyfin-plugin-audio-transcoding-control/releases/download/v0.2.5/Jellyfin.Plugin.AudioTranscodingControl-0.2.5.zip",
+        "checksum": "1a1c6588249f2b03db34506ff99da3bd",
+        "timestamp": "2026-11-28T17:13:55Z"
+      },
+      {
+        "version": "0.2.4.0",
+        "changelog": "Verify native credential association across header and token-registration device identities; revalidate current audio tracks, policies and permissions. Preserve compatible AC3 direct play and video processing. Redesign the scoped native dashboard and device registration presentation with explicit assignment confirmation. Real Fire TV/receiver verification remains pending.",
+        "targetAbi": "10.11.11.0",
+        "sourceUrl": "https://github.com/AdrianR98/jellyfin-plugin-audio-transcoding-control/releases/download/v0.2.4/Jellyfin.Plugin.AudioTranscodingControl-0.2.4.zip",
+        "checksum": "ada3cfa52b71968d603afac2ac24aa08",
+        "timestamp": "2026-11-28T16:39:53Z"
+      },
+      {
+        "version": "0.2.3.0",
+        "changelog": "Separate authenticated device identity from native progressive routing DeviceId; accept only exact authenticated or same-context native-issued transport values. Preserve all session/rule/source/track/permission and video checks. Add pseudonymized per-field identity diagnostics and versioned dashboard resources with actual client UI build reporting. Exact productive Fire TV mismatch remains unobserved; unexplained differences safely bypass.",
+        "targetAbi": "10.11.11.0",
+        "sourceUrl": "https://github.com/AdrianR98/jellyfin-plugin-audio-transcoding-control/releases/download/v0.2.3/Jellyfin.Plugin.AudioTranscodingControl-0.2.3.zip",
+        "checksum": "46144b2c16042404e0d52975f8fffbdf",
+        "timestamp": "2026-11-28T15:35:31Z"
+      },
+      {
+        "version": "0.2.2.0",
+        "changelog": "Fix audio-only permission source rejection and unique implicit-source selection; support negotiated progressive MKV AC3 with native video copy policy. Add searchable checkbox selections, field-specific validation and actual HTTP status diagnostics. Schema 2 and GUID unchanged; real Fire TV playback remains to be verified.",
+        "targetAbi": "10.11.11.0",
+        "sourceUrl": "https://github.com/AdrianR98/jellyfin-plugin-audio-transcoding-control/releases/download/v0.2.2/Jellyfin.Plugin.AudioTranscodingControl-0.2.2.zip",
+        "checksum": "d492472ef6ae08e453515ddb8844acf0",
+        "timestamp": "2026-11-27T11:40:00Z"
+      },
+      {
+        "version": "0.2.1.0",
+        "changelog": "Dashboard hotfix: fix native Jellyfin Web 10.11.11 device loading; recoverable initialization, direct Plugins sidebar entry, localized errors and sanitized frontend/server diagnostics. Schema 2 and playback policies unchanged.",
+        "targetAbi": "10.11.11.0",
+        "sourceUrl": "https://github.com/AdrianR98/jellyfin-plugin-audio-transcoding-control/releases/download/v0.2.1/Jellyfin.Plugin.AudioTranscodingControl-0.2.1.zip",
+        "checksum": "edb2f825f70a2b41c2bc7ec5129a906c",
+        "timestamp": "2026-11-27T10:34:43Z"
+      },
+      {
+        "version": "0.2.0.0",
+        "changelog": "Ordered multi-device/user AC3 rules, lossless legacy migration, native English/German configuration and structured diagnostics. Experimental; real-device playback and native update validation remain pending.",
+        "targetAbi": "10.11.11.0",
+        "sourceUrl": "https://github.com/AdrianR98/jellyfin-plugin-audio-transcoding-control/releases/download/v0.2.0/Jellyfin.Plugin.AudioTranscodingControl-0.2.0.zip",
+        "checksum": "9d642740760e945dcb7ef76c6f92f5c4",
+        "timestamp": "2026-11-26T23:31:59Z"
+      },
+      {
+        "version": "0.1.0.0",
+        "changelog": "Initial experimental AC3 prototype. Manual configuration required; real-device playback not yet validated.",
+        "targetAbi": "10.11.11.0",
+        "sourceUrl": "https://github.com/AdrianR98/jellyfin-plugin-audio-transcoding-control/releases/download/v0.1.0/Jellyfin.Plugin.AudioTranscodingControl-0.1.0.zip",
+        "checksum": "8990486892cecb3fb94722d0f0daa497",
+        "timestamp": "2026-11-26T00:00:00Z"
+      }
+    ],
+    "imageUrl": "https://raw.githubusercontent.com/AdrianR98/jellyfin-plugin-audio-transcoding-control/main/assets/atc.png"
+  }
+]

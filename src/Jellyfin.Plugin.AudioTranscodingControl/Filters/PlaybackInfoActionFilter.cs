@@ -32,9 +32,15 @@ namespace Jellyfin.Plugin.AudioTranscodingControl.Filters;
 /// <summary>Applies one ordered policy before native PlaybackInfo, then optionally inspects its result read-only.</summary>
 public sealed class PlaybackInfoActionFilter : IAsyncActionFilter
 {
+#if JELLYFIN12
+    private static readonly bool HostCompatible = typeof(IUserManager).Assembly.GetName().Version == new Version(12,4,0,0)
+        && typeof(PlaybackInfoDto).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion
+            .EndsWith("+83d0d0e7f76e23e2e085c8ff67d28b772d35967d", StringComparison.Ordinal) == true;
+#else
     private static readonly bool HostCompatible = typeof(IUserManager).Assembly.GetName().Version == new Version(10, 11, 11, 0)
         && typeof(PlaybackInfoDto).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion
             .EndsWith("+1fbd8739292cce610231be93daf43368733edf63", StringComparison.Ordinal) == true;
+#endif
     internal static bool IsHostCompatible => HostCompatible;
     private readonly PlaybackPolicySessions _sessions;
     private readonly IOptionsSnapshot<PluginConfiguration> _options;
