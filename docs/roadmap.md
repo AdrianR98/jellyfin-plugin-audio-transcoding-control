@@ -2,10 +2,10 @@
 
 ## Aktueller Stand — v0.4.0 veröffentlicht
 
-Gemeinsame Codebasis für Jellyfin 10.11.11/net9 (0.4.0.0) und 12.4.0/net10 (0.4.0.1), gleicher GUID/Katalog. Kumulativer Review abgeschlossen; 104 Tests je Plattform und nutzerbestätigte Hardwareabnahme vom 01.12.2026. Timestamp Preservation bleibt experimentell. [Release und Abnahme](releases/v0.4.0.md). Die nachfolgenden M0/M1-Abschnitte sind historische Planung.
+Gemeinsame Codebasis für Jellyfin 10.11.11/net9 (0.4.0.0) und 12.4.0/net10 (0.4.0.1), gleicher GUID/Katalog. Kumulativer Review abgeschlossen; 104 Tests je Plattform und nutzerbestätigte Hardwareabnahme vom 01.12.2026. Timestamp Preservation bleibt experimentell. [Release und Abnahme](releases/v0.4.0.md). Die nachfolgenden Abschnitte sind historische M0–M3-Planung; ihre damaligen Meilensteinnamen sind keine Beschreibung des aktuellen Funktionsumfangs.
 
 
-## Aktueller M1-Stand
+## Historischer M1-Stand
 
 Der M1-Auftrag ist freigegeben und als eng begrenzter Prototyp implementiert; [native Server-/FFmpeg-Evidenz und Grenzen](m1-verification.md). Die zulässige Vereinfachung auf eine einzelne exakte Geräte-/Benutzerregel wurde genutzt. Globale Regeln, mehrere Prioritäten und Namensmatching sind nicht Bestandteil dieses Prototyps.
 

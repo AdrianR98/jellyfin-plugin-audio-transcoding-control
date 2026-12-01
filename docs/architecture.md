@@ -1,8 +1,9 @@
 # Architektur
 
-## M1: implementierter Stand
+> Historical M0/M1 evidence, retained below. Current implementation, commands and package contents: [development](development.md), [configuration](user-guide.md), [v0.4.0](releases/v0.4.0.md). Early prototype limitations and test counts are not current release claims.
+## Historischer M1-Stand
 
-Der aktuelle Prototyp ist in [m1-verification.md](m1-verification.md) beschrieben und serverseitig bis FFmpeg nachgewiesen. Eine einzelne aktivierbare Regel verlangt exakte Device-ID **und** Benutzer-ID; globale Regeln, Namen und Prioritäten mehrerer Regeln bleiben spätere Erweiterungen. Der folgende M0-Vertrag bleibt als Herkunft der Entscheidung und als weiterführender Entwurf erhalten.
+Der damalige Prototyp ist in [m1-verification.md](m1-verification.md) beschrieben und serverseitig bis FFmpeg nachgewiesen. Eine einzelne aktivierbare Regel verlangt exakte Device-ID **und** Benutzer-ID; globale Regeln, Namen und Prioritäten mehrerer Regeln bleiben spätere Erweiterungen. Der folgende M0-Vertrag bleibt als Herkunft der Entscheidung und als weiterführender Entwurf erhalten.
 
 Umgesetzt sind der native `PlaybackInfoDto`-Zugriff vor der echten Controller-Action, Host-/API-Commitprüfung, Request-Konfigurationssnapshot, Rechte-/Encoder-/Quellenauswertung, tiefe Profilkopie und AC3-Transformation für geeignete 6-/8-Kanalspuren. Die einzige Requestmutation ist der Austausch von `DeviceProfile`. Mono/Stereo, ungeeignete Profile und Nichttreffer bleiben unverändert. Die native Metadatenabfrage darf wie die Action probieren; ein noch nicht vollständig gescannter lokaler Titel wird dadurch schon beim ersten PlaybackInfo-Aufruf korrekt behandelt.
 

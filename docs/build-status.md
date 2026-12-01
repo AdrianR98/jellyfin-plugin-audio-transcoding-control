@@ -1,6 +1,7 @@
 # Build- und Prüfstatus M0
 
-**Historischer M0-Bericht.** Der aktuelle M1-Branch hat einen erfolgreichen Clean-/Release-Build und 36 bestandene Tests sowie einen echten nativen Server-/FFmpeg-Nachweis. Aktuelle Befehle, SHA256 und Grenzen: [m1-verification.md](m1-verification.md). Die nachfolgenden Zahlen und Nicht-Ausführungen beziehen sich ausschließlich auf M0.
+> Historical M0/M1 evidence, retained below. Current implementation, commands and package contents: [development](development.md), [configuration](user-guide.md), [v0.4.0](releases/v0.4.0.md). Early prototype limitations and test counts are not current release claims.
+**Historischer M0-Bericht.** Der damalige M1-Branch hatte einen erfolgreichen Clean-/Release-Build und 36 bestandene Tests sowie einen echten nativen Server-/FFmpeg-Nachweis. Damals verwendete Befehle, SHA256 und Grenzen: [m1-verification.md](m1-verification.md). Die nachfolgenden Zahlen und Nicht-Ausführungen beziehen sich ausschließlich auf M0.
 
 Prüfdatum: **26.11.2026**, lokale Windows-Umgebung. Dieser Bericht beschreibt ausgeführte Prüfungen, keine geplanten oder angenommenen Testerfolge.
 
