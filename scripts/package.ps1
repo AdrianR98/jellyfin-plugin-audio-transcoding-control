@@ -14,6 +14,11 @@ $zipPath = Join-Path $output "Jellyfin.Plugin.AudioTranscodingControl-$version-j
 if (Test-Path -LiteralPath $zipPath) { throw 'Package already exists; no overwrite performed.' }
 $dll = Join-Path $repositoryRoot "src/Jellyfin.Plugin.AudioTranscodingControl/bin/Release/$framework/Jellyfin.Plugin.AudioTranscodingControl.dll"
 if ([Reflection.AssemblyName]::GetAssemblyName($dll).Version -ne [Version]$assemblyVersion) { throw "Build Release version $version first." }
+$inspection = @(& dotnet run --project (Join-Path $PSScriptRoot 'AssemblyMetadata') --configuration Release -- $dll)
+if ($LASTEXITCODE -ne 0) { throw 'Assembly metadata inspection failed.' }
+$actualMetadata = $inspection[-1] | ConvertFrom-Json
+$expectedFramework = if ($JellyfinPlatform -eq '12') {'.NETCoreApp,Version=v10.0'} else {'.NETCoreApp,Version=v9.0'}
+if ($actualMetadata.name -ne 'Jellyfin.Plugin.AudioTranscodingControl' -or $actualMetadata.version -ne $assemblyVersion -or $actualMetadata.framework -ne $expectedFramework) { throw 'Assembly name, version or target framework mismatch.' }
 $foreignDlls = @(Get-ChildItem -LiteralPath (Split-Path $dll) -Filter '*.dll' | Where-Object Name -ne 'Jellyfin.Plugin.AudioTranscodingControl.dll')
 if ($foreignDlls.Count) { throw 'Unexpected dependency DLL in build output.' }
 $staging = Join-Path $repositoryRoot ('.local/package-' + [Guid]::NewGuid().ToString('N'))
@@ -22,7 +27,7 @@ Copy-Item -LiteralPath $dll -Destination $staging
 foreach ($name in @('LICENSE', 'THIRD-PARTY-NOTICES.md')) { Copy-Item -LiteralPath (Join-Path $repositoryRoot $name) -Destination $staging }
 $manifest = [ordered]@{
     PluginId = 'c48a5098-04e0-4de5-a46c-8adae788f91b'; Version = $version; AssemblyVersion = $assemblyVersion
-    TargetServer = $targetServer; DllName = 'Jellyfin.Plugin.AudioTranscodingControl.dll'
+    TargetServer = $targetServer; TargetFramework = $framework; DllName = 'Jellyfin.Plugin.AudioTranscodingControl.dll'
     DllSHA256 = (Get-FileHash -LiteralPath $dll -Algorithm SHA256).Hash
     RuntimeFiles = @('Jellyfin.Plugin.AudioTranscodingControl.dll')
 }

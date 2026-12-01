@@ -39,4 +39,21 @@ public sealed class UiDiagnosticsTests
         entry.Event = "error"; batch.Events = Enumerable.Repeat(entry, 33).ToArray();
         Assert.IsType<BadRequestResult>(controller.Post(batch));
     }
+    [Fact]
+    public void CriticalUiDiagnosticReportsActualInstalledAssemblyVersion()
+    {
+        var logger = new VersionLogger();
+        var controller = new UiDiagnosticsController(logger);
+        controller.Post(new UiDiagnosticBatch { SessionId = Guid.NewGuid(), UiVersion = "0.4.0", Events = [new UiDiagnosticEvent { Event = "error", Step = "configuration", Code = "invalid-schema", Sequence = 1 }] });
+        Assert.Contains("serverPluginVersion=" + typeof(Plugin).Assembly.GetName().Version + ";", logger.Text);
+        Assert.Contains("clientUiVersion=0.4.0;", logger.Text);
+    }
+
+    private sealed class VersionLogger : Microsoft.Extensions.Logging.ILogger<UiDiagnosticsController>
+    {
+        public string Text = "";
+        public bool IsEnabled(Microsoft.Extensions.Logging.LogLevel level) => true;
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+        public void Log<TState>(Microsoft.Extensions.Logging.LogLevel level, Microsoft.Extensions.Logging.EventId id, TState state, Exception? error, Func<TState, Exception?, string> formatter) => Text += formatter(state, error);
+    }
 }

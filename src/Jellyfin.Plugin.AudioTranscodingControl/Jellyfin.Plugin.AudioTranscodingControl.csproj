@@ -14,6 +14,7 @@
     <PackageReference Include="Jellyfin.Model" Version="[$(JellyfinVersion)]" ExcludeAssets="runtime" />
   </ItemGroup>
   <Target Name="RequireJellyfinApi" BeforeTargets="ResolveReferences">
-    <Error Condition="!Exists('$(JellyfinServerDir)/Jellyfin.Api.dll')" Text="Run scripts/prepare-test-server.ps1 to obtain the pinned Jellyfin 10.11.11 API assembly. No server installation is performed." />
+    <PropertyGroup><ApiPreparationScript Condition="'$(JellyfinPlatform)' != '12'">prepare-test-server.ps1</ApiPreparationScript><ApiPreparationScript Condition="'$(JellyfinPlatform)' == '12'">prepare-jellyfin12.ps1</ApiPreparationScript></PropertyGroup>
+    <Error Condition="!Exists('$(JellyfinServerDir)/Jellyfin.Api.dll')" Text="Run scripts/$(ApiPreparationScript) to obtain the pinned Jellyfin $(JellyfinVersion) API assembly. No server installation is performed." />
   </Target>
 </Project>
