@@ -24,6 +24,6 @@ Directory: `work/m4-review-packages/`. Existing older packages were not overwrit
 | 0.4.0.0 / net9.0 | `Jellyfin.Plugin.AudioTranscodingControl-0.4.0-jellyfin-10.11.11.zip` | `a98b79ab56aa48859b49e233d8ba0fcd6265879bdc93f3450aa5a103ca931b53` | `6c45df56316768b3e18a3113d12d92df` |
 | 0.4.0.1 / net10.0 | `Jellyfin.Plugin.AudioTranscodingControl-0.4.0-jellyfin-12.4.0.zip` | `2054c35a9461cf4b871cb2bd43be6118edde5344764d0c187d82b96b4c962c28` | `0cc51759fb4cb14392149eb8f7bd4d3b` |
 
-[Sanitized verification and DLL hashes](evidence/m4-review-verification.json). [Inactive manifest proposal](evidence/m4-manifest-proposal.json) now uses the new MD5 values; older entries retained. Future asset URLs are not asserted publicly reachable.
+[Sanitized verification and DLL hashes](evidence/m4-review-verification.json). [Inactive manifest proposal](evidence/m4-manifest-proposal.json) now uses the new MD5 values; older entries retained. At that historical review stage future asset URLs were not asserted publicly reachable; current public verification is recorded in the release notes.
 
 At the review stage there was no release, tag, main merge or public catalog activation. No productive service/data/configuration changes. No fundamental blocker remains. Hardware acceptance was subsequently confirmed by the user in the scoped setup; see the publication notes above.

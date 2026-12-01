@@ -1,0 +1,54 @@
+{
+  "date": "2026-12-01",
+  "release": "https://github.com/AdrianR98/jellyfin-plugin-audio-transcoding-control/releases/tag/v0.4.0",
+  "releaseCommit": "17db907967b5d538e990d7727a323e01034b738b",
+  "manifestCommit": "cb25d2590d9ffdbd3d562d118ae12928b5126590",
+  "publishedAt": "2026-12-01T11:49:35Z",
+  "manifest": "https://raw.githubusercontent.com/AdrianR98/jellyfin-plugin-audio-transcoding-control/main/manifest.json",
+  "publicUnauthenticatedReleaseAssetsAndSidecarsVerified": true,
+  "publicManifestAndImageVerified": true,
+  "previousCatalogVersionsPreserved": true,
+  "packages": [
+    {
+      "name": "Jellyfin.Plugin.AudioTranscodingControl-0.4.0-jellyfin-10.11.11.zip",
+      "version": "0.4.0.0",
+      "framework": "net9.0",
+      "abi": "10.11.11.0",
+      "sha256": "a98b79ab56aa48859b49e233d8ba0fcd6265879bdc93f3450aa5a103ca931b53",
+      "md5": "6c45df56316768b3e18a3113d12d92df",
+      "dllSHA256": "EFCEF685442479AC1618C5EA673B8041FC30832B09418AFB6BACC7DF10FB5B4E"
+    },
+    {
+      "name": "Jellyfin.Plugin.AudioTranscodingControl-0.4.0-jellyfin-12.4.0.zip",
+      "version": "0.4.0.1",
+      "framework": "net10.0",
+      "abi": "12.4.0.0",
+      "sha256": "2054c35a9461cf4b871cb2bd43be6118edde5344764d0c187d82b96b4c962c28",
+      "md5": "0cc51759fb4cb14392149eb8f7bd4d3b",
+      "dllSHA256": "057D6E36B4840BCCF0F5D408DB8C8036C44008019553710A182A8347504DF61E"
+    }
+  ],
+  "nativeCatalog": [
+    {
+      "plugin": "ATC",
+      "server": "10.11.11",
+      "selectedVersion": "0.4.0.0",
+      "net10BuildVisible": false,
+      "publicRepositoryUrl": "https://raw.githubusercontent.com/AdrianR98/jellyfin-plugin-audio-transcoding-control/main/manifest.json",
+      "nativeImageUrlPresent": true
+    },
+    {
+      "plugin": "ATC",
+      "server": "12.4.0",
+      "selectedVersion": "0.4.0.1",
+      "net10BuildVisible": true,
+      "publicRepositoryUrl": "https://raw.githubusercontent.com/AdrianR98/jellyfin-plugin-audio-transcoding-control/main/manifest.json",
+      "nativeImageUrlPresent": true
+    }
+  ],
+  "isolatedStartupNote": "First 12.4 catalog request encountered a native startup meta.json sharing violation; repeated after startup settled and passed. No plugin/source modification.",
+  "isolatedInstancesStopped": true,
+  "noBuildOrRepackaging": true,
+  "productionServerAndBackupUntouched": true,
+  "hardwareAcceptance": "All twelve checks confirmed by the user for the specified 12.4 setup; combined text export also used. Timestamp Preservation remains experimental."
+}
