@@ -1,5 +1,7 @@
 # Project context
 
+- Current published release: v0.4.0; approved dual-platform ZIPs unchanged. See docs/releases/v0.4.0.md for user-confirmed acceptance and compatibility limits. Earlier milestone restrictions below are historical and do not override the explicit publication authorization.
+
 - Active M4: feature/m4-jellyfin12, common source for pinned 10.11.11/net9 (0.4.0.0) and 12.4.0/net10 (0.4.0.1). Read docs/m4.0.md. Both targets passed 103 tests; no release/main/catalog activation authorized for M4. Keep production and Log Manager untouched.
 - Use scripts/build.ps1 for 10 and scripts/build-jellyfin12.ps1 -Test for 12, then package.ps1 -JellyfinPlatform 10/12. Separate lock/intermediate files prevent cross-target contamination. Keep strict version/revision guards. The fourth version component selects the native ABI in one catalog, not separate release channels.
 

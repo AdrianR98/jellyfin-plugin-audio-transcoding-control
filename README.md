@@ -1,6 +1,6 @@
 # Jellyfin Audio Transcoding Control
 
-Experimental manual audio policies for **Jellyfin Server/Web 10.11.11 / .NET 9 / FFmpeg 7.1.4-Jellyfin**. New installations are disabled. Version **0.3.0.0** has completed independent review and scoped user hardware acceptance on 2026-12-01. See [the acceptance report](docs/m3.0.md) for the tested setup and limits.
+Manual audio policies for **Jellyfin Server/Web 10.11.11 (.NET 9)** and **12.4.0 (.NET 10)**. Release **v0.4.0** provides 0.4.0.0 and 0.4.0.1 respectively under the same plugin GUID. New installations are disabled. The user confirmed scoped Jellyfin-12 hardware acceptance on 2026-12-01; see [release and acceptance notes](docs/releases/v0.4.0.md).
 
 ## Install or update
 
@@ -10,7 +10,7 @@ Add this URL under Dashboard → Plugins → Repositories:
 https://raw.githubusercontent.com/AdrianR98/jellyfin-plugin-audio-transcoding-control/main/manifest.json
 ```
 
-Install the published version and restart Jellyfin yourself when prompted. Open Audio Transcoding Control under Plugins in the sidebar. Back up this plugin's XML before upgrading. Install version **0.3.0.0** using the regular catalog. [Full acceptance report](docs/m3.0.md).
+Install the published version and restart Jellyfin yourself when prompted. Open Audio Transcoding Control under Plugins in the sidebar. Back up this plugin's XML before upgrading. The catalog selects **0.4.0.0** for 10.11.11 and **0.4.0.1** for 12.4.0. Do not install a net10 package on 10.11.11. [Compatibility and acceptance](docs/releases/v0.4.0.md).
 
 [Repository](https://github.com/AdrianR98/jellyfin-plugin-audio-transcoding-control) · [Published releases](https://github.com/AdrianR98/jellyfin-plugin-audio-transcoding-control/releases) · [Changelog](CHANGELOG.md)
 
@@ -52,7 +52,7 @@ All M3 runtime/browser work uses an isolated server. No productive installation,
 
 ## Build and checks
 
-The unpublished **M4 / 0.4.0 candidate** supports separate builds for pinned Jellyfin 10.11.11 (net9, assembly 0.4.0.0) and officially verified stable Jellyfin 12.4.0 (net10, assembly 0.4.0.1), from the same source. Use `./scripts/build-jellyfin12.ps1 -Test` for the local SDK/server preparation and 12-target tests, then `./scripts/package.ps1 -JellyfinPlatform 12 -OutputDirectory ./work/package12`. Existing build/test scripts default to 10.11.11; packaging accepts `-JellyfinPlatform 10`. No test server is started by the build scripts. Native icon, timestamp investigation, package hashes, manifest ordering and limits are documented in [M4 acceptance](docs/m4.0.md). The public catalog remains on v0.3.0.
+Release **v0.4.0** supports separate builds for pinned Jellyfin 10.11.11 (net9, assembly 0.4.0.0) and officially verified stable Jellyfin 12.4.0 (net10, assembly 0.4.0.1), from the same source. Use `./scripts/build-jellyfin12.ps1 -Test` for the local SDK/server preparation and 12-target tests, then `./scripts/package.ps1 -JellyfinPlatform 12 -OutputDirectory ./work/package12`. Existing build/test scripts default to 10.11.11; packaging accepts `-JellyfinPlatform 10`. No test server is started by the build scripts. Native icon, timestamp investigation, package hashes, manifest ordering and limits are documented in [M4 acceptance](docs/m4.0.md). The public catalog offers both target-specific builds under the existing GUID.
 
 The portable download supplies a version-checked compile-time API reference under ignored `.local/`; it is not a required production environment or an additional installed server. No server is started by these commands:
 

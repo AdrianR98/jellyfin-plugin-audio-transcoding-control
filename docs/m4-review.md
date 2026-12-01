@@ -1,6 +1,7 @@
 # M4 cumulative review corrections
 
-2026-12-01. Unpublished review candidate. Source correction commit: `a0b190a2c6105f1c95a2c243a32a4706ce1dbcde`. Existing target versions, GUID and root catalog remain unchanged. The final documentation commit is separate; these packages belong to this reviewed source candidate.
+Published as [v0.4.0](releases/v0.4.0.md). The approved ZIPs are unchanged; this document preserves earlier investigation/review evidence.
+2026-12-01. Historical pre-publication review evidence for the unchanged released binaries. Source correction commit: `a0b190a2c6105f1c95a2c243a32a4706ce1dbcde`. Existing target versions, GUID and root catalog remain unchanged. The final documentation commit is separate; these packages belong to this reviewed source candidate.
 
 | Finding | Outcome | Correction and focused evidence |
 |---|---|---|
@@ -25,4 +26,4 @@ Directory: `work/m4-review-packages/`. Existing older packages were not overwrit
 
 [Sanitized verification and DLL hashes](evidence/m4-review-verification.json). [Inactive manifest proposal](evidence/m4-manifest-proposal.json) now uses the new MD5 values; older entries retained. Future asset URLs are not asserted publicly reachable.
 
-No release, tag, main merge or public catalog activation. No productive service/data/configuration changes. No fundamental blocker remains. Real Jellyfin-12 hardware acceptance remains unconfirmed; synthetic/native laboratory success does not replace it.
+At the review stage there was no release, tag, main merge or public catalog activation. No productive service/data/configuration changes. No fundamental blocker remains. Hardware acceptance was subsequently confirmed by the user in the scoped setup; see the publication notes above.
