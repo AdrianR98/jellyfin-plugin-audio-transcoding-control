@@ -1,0 +1,74 @@
+{
+  "sourceCommit": "a0b190a2c6105f1c95a2c243a32a4706ce1dbcde",
+  "testsPerPlatform": 104,
+  "releaseBuildWarnings": 0,
+  "releaseBuildErrors": 0,
+  "native": [
+    {
+      "platform": "10",
+      "version": "0.4.0.0",
+      "nativePluginActive": true,
+      "schema3ConfigurationBytesPreserved": true,
+      "actualUiDiagnosticServerVersion": "0.4.0.0",
+      "audio": "ac3",
+      "channels": 6,
+      "bitrate": 640000,
+      "videoCopy": true,
+      "nativeCopyTimestamps": true,
+      "packageDllHashVerified": true
+    },
+    {
+      "platform": "12",
+      "version": "0.4.0.1",
+      "nativePluginActive": true,
+      "schema3ConfigurationBytesPreserved": true,
+      "actualUiDiagnosticServerVersion": "0.4.0.1",
+      "audio": "ac3",
+      "channels": 6,
+      "bitrate": 640000,
+      "videoCopy": true,
+      "nativeCopyTimestamps": true,
+      "packageDllHashVerified": true
+    }
+  ],
+  "packages": [
+    {
+      "target": "10",
+      "file": "Jellyfin.Plugin.AudioTranscodingControl-0.4.0-jellyfin-10.11.11.zip",
+      "assemblyVersion": "0.4.0.0",
+      "framework": "net9.0",
+      "targetAbi": "10.11.11.0",
+      "sha256": "a98b79ab56aa48859b49e233d8ba0fcd6265879bdc93f3450aa5a103ca931b53",
+      "md5": "6c45df56316768b3e18a3113d12d92df",
+      "dllSHA256": "efcef685442479ac1618c5ea673b8041fc30832b09418afb6bacc7df10fb5b4e",
+      "entries": [
+        "Jellyfin.Plugin.AudioTranscodingControl.dll",
+        "LICENSE",
+        "THIRD-PARTY-NOTICES.md",
+        "package-manifest.json",
+        "atc.png",
+        "meta.json"
+      ]
+    },
+    {
+      "target": "12",
+      "file": "Jellyfin.Plugin.AudioTranscodingControl-0.4.0-jellyfin-12.4.0.zip",
+      "assemblyVersion": "0.4.0.1",
+      "framework": "net10.0",
+      "targetAbi": "12.4.0.0",
+      "sha256": "2054c35a9461cf4b871cb2bd43be6118edde5344764d0c187d82b96b4c962c28",
+      "md5": "0cc51759fb4cb14392149eb8f7bd4d3b",
+      "dllSHA256": "057d6e36b4840bccf0f5d408db8c8036c44008019553710a182a8347504df61e",
+      "entries": [
+        "Jellyfin.Plugin.AudioTranscodingControl.dll",
+        "LICENSE",
+        "THIRD-PARTY-NOTICES.md",
+        "package-manifest.json",
+        "atc.png",
+        "meta.json"
+      ]
+    }
+  ],
+  "publicCatalogChanged": false,
+  "productionChanged": false
+}

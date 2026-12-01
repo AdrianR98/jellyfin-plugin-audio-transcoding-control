@@ -11,7 +11,7 @@
         "version": "0.4.0.1",
         "targetAbi": "12.4.0.0",
         "sourceUrl": "https://github.com/AdrianR98/jellyfin-plugin-audio-transcoding-control/releases/download/v0.4.0/Jellyfin.Plugin.AudioTranscodingControl-0.4.0-jellyfin-12.4.0.zip",
-        "checksum": "8d2aa0061a3039e7d8c38ef2b0f25df0",
+        "checksum": "0cc51759fb4cb14392149eb8f7bd4d3b",
         "timestamp": "2026-12-01T00:00:00Z",
         "changelog": "M4 isolated acceptance candidate"
       },
@@ -19,7 +19,7 @@
         "version": "0.4.0.0",
         "targetAbi": "10.11.11.0",
         "sourceUrl": "https://github.com/AdrianR98/jellyfin-plugin-audio-transcoding-control/releases/download/v0.4.0/Jellyfin.Plugin.AudioTranscodingControl-0.4.0-jellyfin-10.11.11.zip",
-        "checksum": "176b67624ee1301f20a7a41ca08b94d4",
+        "checksum": "6c45df56316768b3e18a3113d12d92df",
         "timestamp": "2026-12-01T00:00:00Z",
         "changelog": "M4 isolated acceptance candidate"
       },
