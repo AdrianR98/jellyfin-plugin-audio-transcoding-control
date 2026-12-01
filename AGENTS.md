@@ -1,6 +1,6 @@
 # Project boundaries
 
-- Published baseline: v0.4.0, shared source for Jellyfin 10.11.11/net9 (0.4.0.0) and 12.4.0/net10 (0.4.0.1). Schema 3, existing GUID and one catalog/version sequence. See docs/README.md, docs/development.md and docs/releases/v0.4.0.md. Earlier milestone instructions are historical.
+- Published baseline: v0.4.0, shared source for Jellyfin 10.11.11/net9 (0.4.0.0) and 12.4.0/net10 (0.4.0.1). Schema 3, existing GUID and one catalog/version sequence. See docs/README.md, docs/development.md and docs/compatibility.md. Only current documentation is retained.
 - GPL-3.0-only; preserve attribution and THIRD-PARTY-NOTICES.md. This project is independent of Log Manager.
 - Keep strict server/API revision checks, native permissions, codec registry and guarded source/profile validation. Unknown identities, schemas or unsupported paths fail safely to native behavior. No Core/client/FFmpeg patching or video workaround.
 - Rules use explicit device/user/input scopes and first enabled match, with no later fallback or implicit All. New installs are disabled. Preserve IDs, order, saved assignments, migrations and LegacyPreserveMonoStereo first-match blockers. Compatible audio is preferred when native copy permits; do not upmix stereo implicitly.
@@ -9,5 +9,6 @@
 - Timestamp Preservation remains an independent, experimental, default-off native CopyTimestamps option. Do not rewrite FFmpeg commands, native cache/job keys or reported playback positions. Scoped hardware acceptance is not universal compatibility.
 - Global Debug is opt-in. Preserve real error reporting, bounded sanitized UI diagnostics and native ILogger integration. Never log tokens, auth headers, raw user/device IDs, full URLs/media paths or raw exception messages; never alter global logging configuration. Retain the labeled native Information fallback for detailed diagnostics where host filters allow it.
 - Never install, configure, stop or restart a productive server without explicit task authorization. Test helpers use isolated data/configuration/ports and small synthetic fixtures. Verify owned process paths/arguments before shutdown. Private data/artifacts stay ignored under .local/ or work/.
-- Reuse existing tests/SDKs; run only checks justified by the task. No broad matrices, CI or browser framework by default. See docs/development.md for both target builds and packaging. Current release tests: 104 per platform; early scripts/evidence remain historical.
+- Reuse existing tests/SDKs; run only checks justified by the task. No broad matrices, CI or browser framework by default. See docs/development.md for both target builds and packaging. Current release tests: 104 per platform. Preserve the standalone timestamp reproducers for future upstream work.
 - No release, tag, catalog activation, artifact replacement or changes to another project unless explicitly authorized by the current task. Preserve existing published versions and approved ZIPs. Documentation-only tasks must not alter source, binaries, manifests or versions.
+- Use squash merges for future pull requests. Preserve existing history and release tags; no history reset or force-push.

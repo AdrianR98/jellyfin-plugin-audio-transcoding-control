@@ -23,7 +23,7 @@ Custom audio transcoding rules for Jellyfin, with device-specific and user-speci
 | 10.11.11 | 0.4.0.0 | .NET 9 |
 | 12.4.0 | 0.4.0.1 | .NET 10 |
 
-The catalog selects the compatible package. Other Jellyfin versions are not certified. See the [codec and transport limits](docs/codec-capabilities.md) and [scoped hardware acceptance](docs/releases/v0.4.0.md).
+The catalog selects the compatible package. Other Jellyfin versions are not certified. See the [codec and transport limits](docs/codec-capabilities.md) and [scoped hardware acceptance](docs/compatibility.md).
 
 ## Installation
 

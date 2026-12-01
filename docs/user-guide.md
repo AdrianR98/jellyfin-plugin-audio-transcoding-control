@@ -20,7 +20,7 @@ Cards start collapsed, expand in place and retain edits on close/switch. Actions
 
 **Diagnostic Report → View Report / Copy Report** combines sanitized state, versions, counts and optional bounded UI events, including after failed loading. HTTP without Clipboard API support offers selectable text for manual copy. Tokens, raw user/device IDs, full URLs, media paths and raw exception messages are excluded. Native forwarding is bounded, authenticated and administrator-only. There is no external upload or separate log file.
 
-**Compatibility** contains independent **Experimental Progressive MKV Timestamp Preservation**. Its saved value is retained; new installs default off. It only uses native CopyTimestamps on validated video-copy/audio-transcoding MKV requests. Stop the movie, save a change and open a **fresh playback session**: the native output key omits codec, audio index, seek offset and timestamp options. ATC does not rewrite native jobs/cache keys, reported positions, resume permissions or minimum resume thresholds. Timeline/resume was confirmed by the user on the documented Fire TV setup with native CopyTimestamps active; other setups remain unverified. See [M2.6](m2.6.md) and [M3](m3.0.md).
+**Compatibility** contains independent **Experimental Progressive MKV Timestamp Preservation**. Its saved value is retained; new installs default off. It only uses native CopyTimestamps on validated video-copy/audio-transcoding MKV requests. Stop the movie, save a change and open a **fresh playback session**: the native output key omits codec, audio index, seek offset and timestamp options. ATC does not rewrite native jobs/cache keys, reported positions, resume permissions or minimum resume thresholds. Timeline/resume was confirmed by the user on the documented Fire TV setup with native CopyTimestamps active; other setups remain unverified. See [timestamp findings](timestamp-investigation.md) and [compatibility](compatibility.md).
 
 ## Migration and rollback
 
@@ -35,6 +35,3 @@ Disable a rule/master and Save to stop applying it to new requests. Uninstall th
 Pinned server/API implementation; local unique video source and known track only. Unrelated users, credentials, devices, sessions, items and sources cannot inherit contexts. Current permissions/rules are rechecked. Video constraints and subtitles remain native; no video encoder or direct FFmpeg command manipulation is introduced.
 
 New codecs need explicit original client offers; non-AC3 progressive targets require an offered MKV profile. Android TV's previously verified AC3 negotiation/streaming seam is retained. Synthetic offers do not prove Fire TV offers or plays every target. Certain same-codec re-encodes are unsafe in Jellyfin 10.11.11 and are bypassed when native copy is unavailable. Native permission-denied requests may still be served as original audio; ATC never grants permission.
-
-M3 runtime/browser observations describe an isolated laboratory. Later user-confirmed production acceptance is documented in [v0.4.0](releases/v0.4.0.md).
-

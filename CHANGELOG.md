@@ -1,5 +1,9 @@
 # Changelog
 
+## Maintenance
+
+- Consolidate current documentation, remove obsolete reports/screenshots and retired development helpers, and retain timestamp reproduction tools where relevant. No runtime, package, manifest or version change.
+
 ## 0.4.0 — 2026-12-01
 
 - Share source and the 102 existing tests between net9/Jellyfin 10.11.11 and net10/Jellyfin 12.4.0; add a pinned-host identity check. Retain schema 3 and existing security/policy behavior.
@@ -9,7 +13,7 @@
 - Prepare paired 0.4.0.0/net9 and 0.4.0.1/net10 versions under the same GUID. Native catalog checks exclude the 12 build on 10.11.11. Published together in regular v0.4.0 with native platform-specific catalog selection.
 
 - Review corrections report the installed assembly version, give platform-specific API preparation guidance and verify actual package assembly metadata. Final corrected builds passed 104 tests per target. Approved ZIPs were published without rebuilding.
-- User-confirmed Dolby Vision, AC3 5.1, smooth playback, seeking/timeline/resume, track changes and subtitle synchronization in the scoped setup; no universal compatibility claim. See docs/releases/v0.4.0.md.
+- User-confirmed Dolby Vision, AC3 5.1, smooth playback, seeking/timeline/resume, track changes and subtitle synchronization in the scoped setup; no universal compatibility claim. See docs/compatibility.md.
 
 ## 0.3.0 — M3 regular release
 
@@ -17,7 +21,7 @@
 - Prefer compatible target audio unchanged; migrate mono/stereo exceptions as first-match blockers. Schema 3 preserves IDs, scopes, ordering, activation and the timestamp setting.
 - Revalidate original client offers on mutable tracks; reject unsupported native same-codec re-encodes and encoder/layout/bitrate combinations. Preserve credential/session isolation and native video handling.
 - Registry-driven dashboard options, unified dropdowns, upper dirty-state Save, global Debug switch, compact sanitized report and separate Compatibility view. Keep cards, device management and EN/DE.
-- 85 automated tests, 287 admitted synthetic bitrate/channel cases, native MKV/HLS checks, targeted seeks/resume and bitstream evidence. Scoped hardware acceptance was reported on 2026-12-01; see docs/m3.0.md. The final corrected build passed 102 tests.
+- 85 automated tests, 287 admitted synthetic bitrate/channel cases, native MKV/HLS checks, targeted seeks/resume and bitstream evidence. Scoped hardware acceptance was reported on 2026-12-01; see the published v0.3.0 release notes. The final corrected build passed 102 tests.
 
 ## 0.2.6 — native timestamp preservation option
 

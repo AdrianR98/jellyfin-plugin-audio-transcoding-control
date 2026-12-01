@@ -1,6 +1,6 @@
-# M3 codec capabilities
+# Codec capabilities
 
-Candidate 0.3.0.0, Jellyfin Server/Web **10.11.11**, FFmpeg **7.1.4-Jellyfin**, 2026-11-30. These are native server paths, not a receiver/client certification. The authoritative implementation is `Policy/CodecRegistry.cs`; the administrator-only capabilities API supplies the same limits to the dashboard.
+ATC v0.4.0 uses the same guarded registry on Jellyfin 10.11.11 and 12.4.0. [CodecRegistry.cs](../src/Jellyfin.Plugin.AudioTranscodingControl/Policy/CodecRegistry.cs) is authoritative; the administrator capabilities API supplies these limits to the dashboard. Native server paths are not receiver/client certification.
 
 | Manual target | Encoding channel caps | Quality | Progressive MKV | HLS TS | HLS fMP4 |
 |---|---|---|---|---|---|
@@ -21,7 +21,7 @@ Candidate 0.3.0.0, Jellyfin Server/Web **10.11.11**, FFmpeg **7.1.4-Jellyfin**, 
 ## Limits that matter
 
 - Channel values are encoding ceilings, not upmix targets. The effective supported layout never exceeds source/request/client/rule limits. Native HLS upsizes 5→6 and 7→8 if asked for those layouts; ATC uses the next supported smaller encoding layout. Existing compatible native-copy bitstreams with 3/4/5/7 channels are preserved within their configured ceiling instead of needlessly entering an encoder.
-- AC3/E-AC3 six-channel output requires at least 64 kbit/s in the registry. Vorbis minima are 32/48/96/256 kbit/s for 1/2/6/8 channels. MP2 permits exactly 128/256 kbit/s. Values are enumerated, not free text. Full per-channel lists: [registry](evidence/m30-registry.json). All **287 admitted bitrate/channel pairs** encoded a synthetic multichannel signal successfully; these tests are not subjective quality recommendations.
+- AC3/E-AC3 six-channel output requires at least 64 kbit/s in the registry. Vorbis minima are 32/48/96/256 kbit/s for 1/2/6/8 channels. MP2 permits exactly 128/256 kbit/s. Values are enumerated, not free text. Full per-channel lists: [registry](../src/Jellyfin.Plugin.AudioTranscodingControl/Policy/CodecRegistry.cs). Enumerated bitrate values are limits, not subjective quality recommendations.
 - Native Jellyfin limits mono/stereo lossy output to 128 kbit/s per channel. Configured values above that remain ceilings; the native effective bitrate can be lower. Lossy bitrate settings are encoder target/mean rates, not a promise that every packet or observed peak is below the number. VBR auto-quality selection is not added.
 - AAC is limited to six channels because the pinned native FDK path limits it, even though a standalone encoder can accept eight. ALAC multichannel is excluded: native 7.1 output became 7.1(wide) and decoded samples changed. Mono/stereo is admitted; downmixing multichannel input is still an explicit requested channel reduction, not bit-perfect preservation.
 - FLAC/ALAC are lossless *encoders*. Native downmix, sample format conversion, resampling or source decoding can precede them. Only tested equal-layout FLAC and PCM24 output is claimed sample-identical here. PCM16 intentionally quantizes higher-depth input. PCM bit depth is encoded in the explicit target; there is no arbitrary native bit-depth/sample-rate override.
@@ -37,12 +37,6 @@ Generic codec filters include their profile variants. Specific DTS-HD MA/HRA, DT
 
 Original audio means **no ATC modification**. Native Jellyfin can direct-play, copy or choose another behavior according to its client offer and permissions. AC3/E-AC3/AAC/Opus encoding produces channel-based audio and does not recreate Atmos, DTS:X or Auro objects. Native copy can retain an existing bitstream; actual delivery/decoding needs a hardware test.
 
-## Evidence and pinned implementation
+## Scope
 
-- [156 raw codec/layout/mux trials](evidence/m30-raw-codecs.json), including rejected combinations.
-- [287 admitted bitrate/channel cases](evidence/m30-bitrates.json).
-- [11 native MKV encoder outputs](evidence/m30-native-mkv.json), [11 native HLS combinations](evidence/m30-native-hls.json).
-- [Native command summaries](evidence/m30-native-commands.json), [video/RPU/HDR packet evidence](evidence/m30-bitstream.json), [lossless sample checks](evidence/m30-lossless.json).
-- Server source: [EncodingHelper](https://github.com/jellyfin/jellyfin/blob/v10.11.11/MediaBrowser.Controller/MediaEncoding/EncodingHelper.cs), [StreamBuilder](https://github.com/jellyfin/jellyfin/blob/v10.11.11/MediaBrowser.Model/Dlna/StreamBuilder.cs), [StreamingHelpers](https://github.com/jellyfin/jellyfin/blob/v10.11.11/Jellyfin.Api/Helpers/StreamingHelpers.cs), [DynamicHlsController](https://github.com/jellyfin/jellyfin/blob/v10.11.11/Jellyfin.Api/Controllers/DynamicHlsController.cs), [EncoderValidator](https://github.com/jellyfin/jellyfin/blob/v10.11.11/MediaBrowser.MediaEncoding/Encoder/EncoderValidator.cs). Exact server commit: `1fbd8739292cce610231be93daf43368733edf63`.
-
-Hardware compatibility, sound quality and immersive/HDR display behavior remain unverified for M3.
+Guarded native paths were checked during development; this is not exhaustive client/receiver or sound-quality certification. Current platform and user-confirmed hardware scope: [compatibility](compatibility.md).

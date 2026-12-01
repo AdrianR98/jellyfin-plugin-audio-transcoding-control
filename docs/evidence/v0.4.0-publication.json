@@ -1,13 +1,8 @@
 {
-  "date": "2026-12-01",
   "release": "https://github.com/AdrianR98/jellyfin-plugin-audio-transcoding-control/releases/tag/v0.4.0",
   "releaseCommit": "17db907967b5d538e990d7727a323e01034b738b",
-  "manifestCommit": "cb25d2590d9ffdbd3d562d118ae12928b5126590",
   "publishedAt": "2026-12-01T11:49:35Z",
   "manifest": "https://raw.githubusercontent.com/AdrianR98/jellyfin-plugin-audio-transcoding-control/main/manifest.json",
-  "publicUnauthenticatedReleaseAssetsAndSidecarsVerified": true,
-  "publicManifestAndImageVerified": true,
-  "previousCatalogVersionsPreserved": true,
   "packages": [
     {
       "name": "Jellyfin.Plugin.AudioTranscodingControl-0.4.0-jellyfin-10.11.11.zip",
@@ -45,10 +40,5 @@
       "publicRepositoryUrl": "https://raw.githubusercontent.com/AdrianR98/jellyfin-plugin-audio-transcoding-control/main/manifest.json",
       "nativeImageUrlPresent": true
     }
-  ],
-  "isolatedStartupNote": "First 12.4 catalog request encountered a native startup meta.json sharing violation; repeated after startup settled and passed. No plugin/source modification.",
-  "isolatedInstancesStopped": true,
-  "noBuildOrRepackaging": true,
-  "productionServerAndBackupUntouched": true,
-  "hardwareAcceptance": "All twelve checks confirmed by the user for the specified 12.4 setup; combined text export also used. Timestamp Preservation remains experimental."
+  ]
 }
