@@ -8,6 +8,22 @@
     "owner": "AdrianR98",
     "versions": [
       {
+        "version": "0.4.0.1",
+        "targetAbi": "12.4.0.0",
+        "sourceUrl": "https://github.com/AdrianR98/jellyfin-plugin-audio-transcoding-control/releases/download/v0.4.0/Jellyfin.Plugin.AudioTranscodingControl-0.4.0-jellyfin-12.4.0.zip",
+        "checksum": "0cc51759fb4cb14392149eb8f7bd4d3b",
+        "timestamp": "2026-12-01T11:49:35Z",
+        "changelog": "Dual-platform support and native icon; reviewed diagnostics/package checks; scoped user-confirmed Jellyfin-12 playback acceptance. Timestamp Preservation remains experimental."
+      },
+      {
+        "version": "0.4.0.0",
+        "targetAbi": "10.11.11.0",
+        "sourceUrl": "https://github.com/AdrianR98/jellyfin-plugin-audio-transcoding-control/releases/download/v0.4.0/Jellyfin.Plugin.AudioTranscodingControl-0.4.0-jellyfin-10.11.11.zip",
+        "checksum": "6c45df56316768b3e18a3113d12d92df",
+        "timestamp": "2026-12-01T11:49:35Z",
+        "changelog": "Dual-platform support and native icon; reviewed diagnostics/package checks; scoped user-confirmed Jellyfin-12 playback acceptance. Timestamp Preservation remains experimental."
+      },
+      {
         "version": "0.3.0.0",
         "changelog": "M3 manual multi-codec targets and explicit input codec/channel filters; schema 3 preserves rules and legacy mono/stereo first-match exceptions. Registry-driven dashboard, global default-off Debug, compact report and separate Compatibility view. Verified native MKV/HLS paths; native same-codec, layout and bitrate restrictions apply. Independent review and scoped Fire TV/receiver/timeline/subtitle acceptance completed on 2026-12-01; no universal compatibility or full DV7 enhancement-layer claim.",
         "targetAbi": "10.11.11.0",
@@ -79,6 +95,7 @@
         "checksum": "8990486892cecb3fb94722d0f0daa497",
         "timestamp": "2026-11-26T00:00:00Z"
       }
-    ]
+    ],
+    "imageUrl": "https://raw.githubusercontent.com/AdrianR98/jellyfin-plugin-audio-transcoding-control/main/assets/atc.png"
   }
 ]
